@@ -1,0 +1,3025 @@
+openapi: 3.1.0
+info:
+  title: PhytoTick API
+  version: 1.0.0
+  description: Проектный контракт практики 8. Реализован только /health. Все прочие маршруты запланированы. UUID,
+    UTC ISO 8601; чужие ресурсы возвращают 404. Секреты не входят в контракт. Примеры демонстрационные.
+servers:
+- url: http://localhost:8787
+  description: Локальная разработка
+security:
+- bearerAuth: []
+tags:
+- name: Health
+- name: Auth
+- name: Profile
+- name: Plants
+- name: Photos
+- name: Care
+- name: Schedule
+- name: External
+- name: Sync
+paths:
+  /health:
+    get:
+      tags:
+      - Health
+      operationId: health
+      summary: Проверка доступности
+      description: Проверка доступности
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+              example:
+                status: ok
+                service: phytotick-api
+                version: 0.1.0
+        '500':
+          description: Внутренняя ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                INTERNAL_ERROR:
+                  value:
+                    error:
+                      code: INTERNAL_ERROR
+                      message: Внутренняя ошибка
+        '503':
+          description: Сервис недоступен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                SERVICE_UNAVAILABLE:
+                  value:
+                    error:
+                      code: SERVICE_UNAVAILABLE
+                      message: Сервис недоступен
+      security: []
+  /api/v1/auth/register:
+    post:
+      tags:
+      - Auth
+      operationId: register
+      summary: Регистрация
+      description: Нормализация email, безопасное хеширование; пользователь и сессия создаются атомарно.
+      responses:
+        '201':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tokens'
+              example: &id001
+                accessToken: example-access-token
+                refreshToken: example-refresh-token
+                tokenType: Bearer
+                expiresIn: 900
+        '400':
+          description: Некорректные данные
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Некорректные данные
+        '409':
+          description: Конфликт версии; Email уже зарегистрирован
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VERSION_CONFLICT:
+                  value:
+                    error:
+                      code: VERSION_CONFLICT
+                      message: Конфликт версии
+                EMAIL_ALREADY_EXISTS:
+                  value:
+                    error:
+                      code: EMAIL_ALREADY_EXISTS
+                      message: Email уже зарегистрирован
+        '429':
+          description: Превышен лимит запросов
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                RATE_LIMIT_EXCEEDED:
+                  value:
+                    error:
+                      code: RATE_LIMIT_EXCEEDED
+                      message: Превышен лимит запросов
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+                minimum: 1
+              description: Секунды до повторной попытки, если известны
+        '500':
+          description: Внутренняя ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                INTERNAL_ERROR:
+                  value:
+                    error:
+                      code: INTERNAL_ERROR
+                      message: Внутренняя ошибка
+        '503':
+          description: Сервис недоступен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                SERVICE_UNAVAILABLE:
+                  value:
+                    error:
+                      code: SERVICE_UNAVAILABLE
+                      message: Сервис недоступен
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Register'
+            example:
+              displayName: Анна
+              email: demo@example.com
+              password: ExamplePass123!
+  /api/v1/auth/login:
+    post:
+      tags:
+      - Auth
+      operationId: login
+      summary: Вход
+      description: Вход
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tokens'
+              example: *id001
+        '400':
+          description: Некорректные данные
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Некорректные данные
+        '401':
+          description: Требуется авторизация; Неверный email или пароль
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                UNAUTHORIZED:
+                  value:
+                    error:
+                      code: UNAUTHORIZED
+                      message: Требуется авторизация
+                INVALID_CREDENTIALS:
+                  value:
+                    error:
+                      code: INVALID_CREDENTIALS
+                      message: Неверный email или пароль
+        '429':
+          description: Превышен лимит запросов
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                RATE_LIMIT_EXCEEDED:
+                  value:
+                    error:
+                      code: RATE_LIMIT_EXCEEDED
+                      message: Превышен лимит запросов
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+                minimum: 1
+              description: Секунды до повторной попытки, если известны
+        '500':
+          description: Внутренняя ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                INTERNAL_ERROR:
+                  value:
+                    error:
+                      code: INTERNAL_ERROR
+                      message: Внутренняя ошибка
+        '503':
+          description: Сервис недоступен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                SERVICE_UNAVAILABLE:
+                  value:
+                    error:
+                      code: SERVICE_UNAVAILABLE
+                      message: Сервис недоступен
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Login'
+            example:
+              email: demo@example.com
+              password: ExamplePass123!
+  /api/v1/auth/refresh:
+    post:
+      tags:
+      - Auth
+      operationId: refresh
+      summary: Обновление токенов
+      description: Атомарная ротация; повторное использование отозванного токена отзывает семейство сессии.
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tokens'
+              example: *id001
+        '400':
+          description: Некорректные данные
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Некорректные данные
+        '401':
+          description: Требуется авторизация; Сессия недействительна
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                UNAUTHORIZED:
+                  value:
+                    error:
+                      code: UNAUTHORIZED
+                      message: Требуется авторизация
+                INVALID_TOKEN:
+                  value:
+                    error:
+                      code: INVALID_TOKEN
+                      message: Сессия недействительна
+        '429':
+          description: Превышен лимит запросов
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                RATE_LIMIT_EXCEEDED:
+                  value:
+                    error:
+                      code: RATE_LIMIT_EXCEEDED
+                      message: Превышен лимит запросов
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+                minimum: 1
+              description: Секунды до повторной попытки, если известны
+        '500':
+          description: Внутренняя ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                INTERNAL_ERROR:
+                  value:
+                    error:
+                      code: INTERNAL_ERROR
+                      message: Внутренняя ошибка
+        '503':
+          description: Сервис недоступен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                SERVICE_UNAVAILABLE:
+                  value:
+                    error:
+                      code: SERVICE_UNAVAILABLE
+                      message: Сервис недоступен
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Refresh'
+            example:
+              refreshToken: example-refresh-token
+  /api/v1/auth/logout:
+    post:
+      tags:
+      - Auth
+      operationId: logout
+      summary: Выход
+      description: Отзывает семейство текущей сессии по хешу токена; повторный выход возвращает 204. Access JWT
+        истекает самостоятельно.
+      responses:
+        '204':
+          description: Успешный ответ
+        '400':
+          description: Некорректные данные
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Некорректные данные
+        '429':
+          description: Превышен лимит запросов
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                RATE_LIMIT_EXCEEDED:
+                  value:
+                    error:
+                      code: RATE_LIMIT_EXCEEDED
+                      message: Превышен лимит запросов
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+                minimum: 1
+              description: Секунды до повторной попытки, если известны
+        '500':
+          description: Внутренняя ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                INTERNAL_ERROR:
+                  value:
+                    error:
+                      code: INTERNAL_ERROR
+                      message: Внутренняя ошибка
+        '503':
+          description: Сервис недоступен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                SERVICE_UNAVAILABLE:
+                  value:
+                    error:
+                      code: SERVICE_UNAVAILABLE
+                      message: Сервис недоступен
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Refresh'
+            example:
+              refreshToken: example-refresh-token
+  /api/v1/users/me:
+    get:
+      tags:
+      - Profile
+      operationId: getMe
+      summary: Получение профиля
+      description: Получение профиля
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+              example: &id002
+                userId: 550e8400-e29b-41d4-a716-446655440001
+                email: demo@example.com
+                displayName: Анна
+                createdAt: '2026-12-11T10:00:00Z'
+                updatedAt: '2026-12-11T10:00:00Z'
+        '401':
+          description: Требуется авторизация; Токен просрочен; Недействительный токен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                UNAUTHORIZED:
+                  value:
+                    error:
+                      code: UNAUTHORIZED
+                      message: Требуется авторизация
+                TOKEN_EXPIRED:
+                  value:
+                    error:
+                      code: TOKEN_EXPIRED
+                      message: Токен просрочен
+                INVALID_TOKEN:
+                  value:
+                    error:
+                      code: INVALID_TOKEN
+                      message: Недействительный токен
+        '500':
+          description: Внутренняя ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                INTERNAL_ERROR:
+                  value:
+                    error:
+                      code: INTERNAL_ERROR
+                      message: Внутренняя ошибка
+        '503':
+          description: Сервис недоступен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                SERVICE_UNAVAILABLE:
+                  value:
+                    error:
+                      code: SERVICE_UNAVAILABLE
+                      message: Сервис недоступен
+    patch:
+      tags:
+      - Profile
+      operationId: updateMe
+      summary: Изменение имени
+      description: Изменение имени
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+              example: *id002
+        '400':
+          description: Некорректные данные
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Некорректные данные
+        '401':
+          description: Требуется авторизация; Токен просрочен; Недействительный токен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                UNAUTHORIZED:
+                  value:
+                    error:
+                      code: UNAUTHORIZED
+                      message: Требуется авторизация
+                TOKEN_EXPIRED:
+                  value:
+                    error:
+                      code: TOKEN_EXPIRED
+                      message: Токен просрочен
+                INVALID_TOKEN:
+                  value:
+                    error:
+                      code: INVALID_TOKEN
+                      message: Недействительный токен
+        '500':
+          description: Внутренняя ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                INTERNAL_ERROR:
+                  value:
+                    error:
+                      code: INTERNAL_ERROR
+                      message: Внутренняя ошибка
+        '503':
+          description: Сервис недоступен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                SERVICE_UNAVAILABLE:
+                  value:
+                    error:
+                      code: SERVICE_UNAVAILABLE
+                      message: Сервис недоступен
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserPatch'
+            example:
+              displayName: Анна
+  /api/v1/plants:
+    get:
+      tags:
+      - Plants
+      operationId: listPlants
+      summary: Список растений
+      description: Активные записи владельца; addedAt DESC, plantId DESC.
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlantPage'
+              example:
+                items:
+                - &id003
+                  plantId: 550e8400-e29b-41d4-a716-446655440000
+                  name: Монстера
+                  speciesId: null
+                  notes: null
+                  hasPhoto: false
+                  addedAt: '2026-12-11T10:00:00Z'
+                  updatedAt: '2026-12-11T10:00:00Z'
+                  version: 1
+                pagination:
+                  limit: 20
+                  nextCursor: null
+                  hasMore: false
+        '400':
+          description: Некорректные данные
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Некорректные данные
+        '401':
+          description: Требуется авторизация; Токен просрочен; Недействительный токен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                UNAUTHORIZED:
+                  value:
+                    error:
+                      code: UNAUTHORIZED
+                      message: Требуется авторизация
+                TOKEN_EXPIRED:
+                  value:
+                    error:
+                      code: TOKEN_EXPIRED
+                      message: Токен просрочен
+                INVALID_TOKEN:
+                  value:
+                    error:
+                      code: INVALID_TOKEN
+                      message: Недействительный токен
+        '500':
+          description: Внутренняя ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                INTERNAL_ERROR:
+                  value:
+                    error:
+                      code: INTERNAL_ERROR
+                      message: Внутренняя ошибка
+        '503':
+          description: Сервис недоступен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                SERVICE_UNAVAILABLE:
+                  value:
+                    error:
+                      code: SERVICE_UNAVAILABLE
+                      message: Сервис недоступен
+      parameters:
+      - &id006
+        name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+        description: Размер страницы
+      - &id007
+        name: cursor
+        in: query
+        required: false
+        schema: &id021
+          type: string
+          minLength: 1
+          maxLength: 2048
+        description: Непрозрачный курсор предыдущего ответа
+    post:
+      tags:
+      - Plants
+      operationId: createPlant
+      summary: Добавление растения
+      description: UUID создаёт клиент. Повтор того же создания не дублирует запись; идентичный повтор возвращает
+        201, другой payload с тем же ID — 409.
+      responses:
+        '201':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plant'
+              example: *id003
+        '400':
+          description: Некорректные данные
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Некорректные данные
+        '401':
+          description: Требуется авторизация; Токен просрочен; Недействительный токен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                UNAUTHORIZED:
+                  value:
+                    error:
+                      code: UNAUTHORIZED
+                      message: Требуется авторизация
+                TOKEN_EXPIRED:
+                  value:
+                    error:
+                      code: TOKEN_EXPIRED
+                      message: Токен просрочен
+                INVALID_TOKEN:
+                  value:
+                    error:
+                      code: INVALID_TOKEN
+                      message: Недействительный токен
+        '404':
+          description: Ресурс не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                NOT_FOUND:
+                  value:
+                    error:
+                      code: NOT_FOUND
+                      message: Ресурс не найден
+        '409':
+          description: Конфликт версии
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VERSION_CONFLICT:
+                  value:
+                    error:
+                      code: VERSION_CONFLICT
+                      message: Конфликт версии
+        '500':
+          description: Внутренняя ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                INTERNAL_ERROR:
+                  value:
+                    error:
+                      code: INTERNAL_ERROR
+                      message: Внутренняя ошибка
+        '503':
+          description: Сервис недоступен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                SERVICE_UNAVAILABLE:
+                  value:
+                    error:
+                      code: SERVICE_UNAVAILABLE
+                      message: Сервис недоступен
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlantCreate'
+            example:
+              plantId: 550e8400-e29b-41d4-a716-446655440000
+              name: Монстера
+  /api/v1/plants/{id}:
+    get:
+      tags:
+      - Plants
+      operationId: getPlant
+      summary: Карточка растения
+      description: Карточка растения
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plant'
+              example: *id003
+        '400':
+          description: Некорректные данные
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Некорректные данные
+        '401':
+          description: Требуется авторизация; Токен просрочен; Недействительный токен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                UNAUTHORIZED:
+                  value:
+                    error:
+                      code: UNAUTHORIZED
+                      message: Требуется авторизация
+                TOKEN_EXPIRED:
+                  value:
+                    error:
+                      code: TOKEN_EXPIRED
+                      message: Токен просрочен
+                INVALID_TOKEN:
+                  value:
+                    error:
+                      code: INVALID_TOKEN
+                      message: Недействительный токен
+        '404':
+          description: Ресурс не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                NOT_FOUND:
+                  value:
+                    error:
+                      code: NOT_FOUND
+                      message: Ресурс не найден
+        '500':
+          description: Внутренняя ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                INTERNAL_ERROR:
+                  value:
+                    error:
+                      code: INTERNAL_ERROR
+                      message: Внутренняя ошибка
+        '503':
+          description: Сервис недоступен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                SERVICE_UNAVAILABLE:
+                  value:
+                    error:
+                      code: SERVICE_UNAVAILABLE
+                      message: Сервис недоступен
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: &id004
+          type: string
+          format: uuid
+        description: Идентификатор ресурса
+    patch:
+      tags:
+      - Plants
+      operationId: updatePlant
+      summary: Редактирование растения
+      description: Условное обновление по версии, увеличивает version.
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plant'
+              example:
+                plantId: 550e8400-e29b-41d4-a716-446655440000
+                name: Монстера большая
+                speciesId: null
+                notes: null
+                hasPhoto: false
+                addedAt: '2026-12-11T10:00:00Z'
+                updatedAt: '2026-12-11T10:00:00Z'
+                version: 2
+        '400':
+          description: Некорректные данные
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Некорректные данные
+        '401':
+          description: Требуется авторизация; Токен просрочен; Недействительный токен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                UNAUTHORIZED:
+                  value:
+                    error:
+                      code: UNAUTHORIZED
+                      message: Требуется авторизация
+                TOKEN_EXPIRED:
+                  value:
+                    error:
+                      code: TOKEN_EXPIRED
+                      message: Токен просрочен
+                INVALID_TOKEN:
+                  value:
+                    error:
+                      code: INVALID_TOKEN
+                      message: Недействительный токен
+        '404':
+          description: Ресурс не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                NOT_FOUND:
+                  value:
+                    error:
+                      code: NOT_FOUND
+                      message: Ресурс не найден
+        '409':
+          description: Конфликт версии
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VERSION_CONFLICT:
+                  value:
+                    error:
+                      code: VERSION_CONFLICT
+                      message: Конфликт версии
+        '500':
+          description: Внутренняя ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                INTERNAL_ERROR:
+                  value:
+                    error:
+                      code: INTERNAL_ERROR
+                      message: Внутренняя ошибка
+        '503':
+          description: Сервис недоступен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                SERVICE_UNAVAILABLE:
+                  value:
+                    error:
+                      code: SERVICE_UNAVAILABLE
+                      message: Сервис недоступен
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id004
+        description: Идентификатор ресурса
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlantPatch'
+            example:
+              version: 1
+              name: Монстера большая
+    delete:
+      tags:
+      - Plants
+      operationId: deletePlant
+      summary: Удаление растения
+      description: Мягкое удаление растения и записей ухода в одной транзакции; расписание скрывается, но сохраняется
+        для синхронизации.
+      responses:
+        '204':
+          description: Успешный ответ
+        '400':
+          description: Некорректные данные
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Некорректные данные
+        '401':
+          description: Требуется авторизация; Токен просрочен; Недействительный токен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                UNAUTHORIZED:
+                  value:
+                    error:
+                      code: UNAUTHORIZED
+                      message: Требуется авторизация
+                TOKEN_EXPIRED:
+                  value:
+                    error:
+                      code: TOKEN_EXPIRED
+                      message: Токен просрочен
+                INVALID_TOKEN:
+                  value:
+                    error:
+                      code: INVALID_TOKEN
+                      message: Недействительный токен
+        '404':
+          description: Ресурс не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                NOT_FOUND:
+                  value:
+                    error:
+                      code: NOT_FOUND
+                      message: Ресурс не найден
+        '409':
+          description: Конфликт версии
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VERSION_CONFLICT:
+                  value:
+                    error:
+                      code: VERSION_CONFLICT
+                      message: Конфликт версии
+        '500':
+          description: Внутренняя ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                INTERNAL_ERROR:
+                  value:
+                    error:
+                      code: INTERNAL_ERROR
+                      message: Внутренняя ошибка
+        '503':
+          description: Сервис недоступен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                SERVICE_UNAVAILABLE:
+                  value:
+                    error:
+                      code: SERVICE_UNAVAILABLE
+                      message: Сервис недоступен
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id004
+        description: Идентификатор ресурса
+      - &id005
+        name: version
+        in: query
+        required: true
+        schema: &id014
+          type: integer
+          minimum: 1
+        description: Ожидаемая версия записи
+  /api/v1/plants/{id}/photo:
+    put:
+      tags:
+      - Photos
+      operationId: putPhoto
+      summary: Загрузка фотографии
+      description: JPEG/PNG/WebP, до 5 МиБ; R2 приватный. Новое фото меняет версию растения.
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plant'
+              example:
+                plantId: 550e8400-e29b-41d4-a716-446655440000
+                name: Монстера
+                speciesId: null
+                notes: null
+                hasPhoto: true
+                addedAt: '2026-12-11T10:00:00Z'
+                updatedAt: '2026-12-11T10:00:00Z'
+                version: 2
+        '400':
+          description: Некорректные данные
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Некорректные данные
+        '401':
+          description: Требуется авторизация; Токен просрочен; Недействительный токен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                UNAUTHORIZED:
+                  value:
+                    error:
+                      code: UNAUTHORIZED
+                      message: Требуется авторизация
+                TOKEN_EXPIRED:
+                  value:
+                    error:
+                      code: TOKEN_EXPIRED
+                      message: Токен просрочен
+                INVALID_TOKEN:
+                  value:
+                    error:
+                      code: INVALID_TOKEN
+                      message: Недействительный токен
+        '404':
+          description: Ресурс не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                NOT_FOUND:
+                  value:
+                    error:
+                      code: NOT_FOUND
+                      message: Ресурс не найден
+        '409':
+          description: Конфликт версии
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VERSION_CONFLICT:
+                  value:
+                    error:
+                      code: VERSION_CONFLICT
+                      message: Конфликт версии
+        '413':
+          description: Файл слишком большой
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                FILE_TOO_LARGE:
+                  value:
+                    error:
+                      code: FILE_TOO_LARGE
+                      message: Файл слишком большой
+        '415':
+          description: Неподдерживаемый формат
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                UNSUPPORTED_MEDIA_TYPE:
+                  value:
+                    error:
+                      code: UNSUPPORTED_MEDIA_TYPE
+                      message: Неподдерживаемый формат
+        '500':
+          description: Внутренняя ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                INTERNAL_ERROR:
+                  value:
+                    error:
+                      code: INTERNAL_ERROR
+                      message: Внутренняя ошибка
+        '503':
+          description: Сервис недоступен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                SERVICE_UNAVAILABLE:
+                  value:
+                    error:
+                      code: SERVICE_UNAVAILABLE
+                      message: Сервис недоступен
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id004
+        description: Идентификатор ресурса
+      - *id005
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                photo:
+                  type: string
+                  format: binary
+              required:
+              - photo
+              additionalProperties: false
+    get:
+      tags:
+      - Photos
+      operationId: getPhoto
+      summary: Получение фотографии
+      description: Получение фотографии
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+            image/webp:
+              schema:
+                type: string
+                format: binary
+        '400':
+          description: Некорректные данные
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Некорректные данные
+        '401':
+          description: Требуется авторизация; Токен просрочен; Недействительный токен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                UNAUTHORIZED:
+                  value:
+                    error:
+                      code: UNAUTHORIZED
+                      message: Требуется авторизация
+                TOKEN_EXPIRED:
+                  value:
+                    error:
+                      code: TOKEN_EXPIRED
+                      message: Токен просрочен
+                INVALID_TOKEN:
+                  value:
+                    error:
+                      code: INVALID_TOKEN
+                      message: Недействительный токен
+        '404':
+          description: Ресурс не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                NOT_FOUND:
+                  value:
+                    error:
+                      code: NOT_FOUND
+                      message: Ресурс не найден
+        '500':
+          description: Внутренняя ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                INTERNAL_ERROR:
+                  value:
+                    error:
+                      code: INTERNAL_ERROR
+                      message: Внутренняя ошибка
+        '503':
+          description: Сервис недоступен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                SERVICE_UNAVAILABLE:
+                  value:
+                    error:
+                      code: SERVICE_UNAVAILABLE
+                      message: Сервис недоступен
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id004
+        description: Идентификатор ресурса
+    delete:
+      tags:
+      - Photos
+      operationId: deletePhoto
+      summary: Удаление фотографии
+      description: Удаление фотографии
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plant'
+              example:
+                plantId: 550e8400-e29b-41d4-a716-446655440000
+                name: Монстера
+                speciesId: null
+                notes: null
+                hasPhoto: false
+                addedAt: '2026-12-11T10:00:00Z'
+                updatedAt: '2026-12-11T10:00:00Z'
+                version: 2
+        '400':
+          description: Некорректные данные
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Некорректные данные
+        '401':
+          description: Требуется авторизация; Токен просрочен; Недействительный токен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                UNAUTHORIZED:
+                  value:
+                    error:
+                      code: UNAUTHORIZED
+                      message: Требуется авторизация
+                TOKEN_EXPIRED:
+                  value:
+                    error:
+                      code: TOKEN_EXPIRED
+                      message: Токен просрочен
+                INVALID_TOKEN:
+                  value:
+                    error:
+                      code: INVALID_TOKEN
+                      message: Недействительный токен
+        '404':
+          description: Ресурс не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                NOT_FOUND:
+                  value:
+                    error:
+                      code: NOT_FOUND
+                      message: Ресурс не найден
+        '409':
+          description: Конфликт версии
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VERSION_CONFLICT:
+                  value:
+                    error:
+                      code: VERSION_CONFLICT
+                      message: Конфликт версии
+        '500':
+          description: Внутренняя ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                INTERNAL_ERROR:
+                  value:
+                    error:
+                      code: INTERNAL_ERROR
+                      message: Внутренняя ошибка
+        '503':
+          description: Сервис недоступен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                SERVICE_UNAVAILABLE:
+                  value:
+                    error:
+                      code: SERVICE_UNAVAILABLE
+                      message: Сервис недоступен
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id004
+        description: Идентификатор ресурса
+      - *id005
+  /api/v1/plants/{id}/care-records:
+    get:
+      tags:
+      - Care
+      operationId: listCare
+      summary: История ухода
+      description: occurredAt DESC, careRecordId DESC.
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CareRecordPage'
+              example:
+                items:
+                - &id008
+                  careRecordId: 550e8400-e29b-41d4-a716-446655440002
+                  plantId: 550e8400-e29b-41d4-a716-446655440000
+                  type: WATERING
+                  occurredAt: '2026-12-11T10:00:00Z'
+                  note: null
+                  createdAt: '2026-12-11T10:00:00Z'
+                  updatedAt: '2026-12-11T10:00:00Z'
+                  version: 1
+                pagination:
+                  limit: 20
+                  nextCursor: null
+                  hasMore: false
+        '400':
+          description: Некорректные данные
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Некорректные данные
+        '401':
+          description: Требуется авторизация; Токен просрочен; Недействительный токен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                UNAUTHORIZED:
+                  value:
+                    error:
+                      code: UNAUTHORIZED
+                      message: Требуется авторизация
+                TOKEN_EXPIRED:
+                  value:
+                    error:
+                      code: TOKEN_EXPIRED
+                      message: Токен просрочен
+                INVALID_TOKEN:
+                  value:
+                    error:
+                      code: INVALID_TOKEN
+                      message: Недействительный токен
+        '404':
+          description: Ресурс не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                NOT_FOUND:
+                  value:
+                    error:
+                      code: NOT_FOUND
+                      message: Ресурс не найден
+        '500':
+          description: Внутренняя ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                INTERNAL_ERROR:
+                  value:
+                    error:
+                      code: INTERNAL_ERROR
+                      message: Внутренняя ошибка
+        '503':
+          description: Сервис недоступен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                SERVICE_UNAVAILABLE:
+                  value:
+                    error:
+                      code: SERVICE_UNAVAILABLE
+                      message: Сервис недоступен
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id004
+        description: Идентификатор ресурса
+      - *id006
+      - *id007
+    post:
+      tags:
+      - Care
+      operationId: createCare
+      summary: Запись ухода
+      description: Клиентский UUID; одинаковый повтор не создаёт дубликат; расписание пересчитывается атомарно при
+        необходимости.
+      responses:
+        '201':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CareRecord'
+              example: *id008
+        '400':
+          description: Некорректные данные
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Некорректные данные
+        '401':
+          description: Требуется авторизация; Токен просрочен; Недействительный токен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                UNAUTHORIZED:
+                  value:
+                    error:
+                      code: UNAUTHORIZED
+                      message: Требуется авторизация
+                TOKEN_EXPIRED:
+                  value:
+                    error:
+                      code: TOKEN_EXPIRED
+                      message: Токен просрочен
+                INVALID_TOKEN:
+                  value:
+                    error:
+                      code: INVALID_TOKEN
+                      message: Недействительный токен
+        '404':
+          description: Ресурс не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                NOT_FOUND:
+                  value:
+                    error:
+                      code: NOT_FOUND
+                      message: Ресурс не найден
+        '409':
+          description: Конфликт версии
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VERSION_CONFLICT:
+                  value:
+                    error:
+                      code: VERSION_CONFLICT
+                      message: Конфликт версии
+        '500':
+          description: Внутренняя ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                INTERNAL_ERROR:
+                  value:
+                    error:
+                      code: INTERNAL_ERROR
+                      message: Внутренняя ошибка
+        '503':
+          description: Сервис недоступен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                SERVICE_UNAVAILABLE:
+                  value:
+                    error:
+                      code: SERVICE_UNAVAILABLE
+                      message: Сервис недоступен
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id004
+        description: Идентификатор ресурса
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CareCreate'
+            example:
+              careRecordId: 550e8400-e29b-41d4-a716-446655440002
+              type: WATERING
+              occurredAt: '2026-12-11T10:00:00Z'
+  /api/v1/care-records/{id}:
+    delete:
+      tags:
+      - Care
+      operationId: deleteCare
+      summary: Удаление записи ухода
+      description: Мягкое удаление; пересчёт расписания при необходимости.
+      responses:
+        '204':
+          description: Успешный ответ
+        '400':
+          description: Некорректные данные
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Некорректные данные
+        '401':
+          description: Требуется авторизация; Токен просрочен; Недействительный токен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                UNAUTHORIZED:
+                  value:
+                    error:
+                      code: UNAUTHORIZED
+                      message: Требуется авторизация
+                TOKEN_EXPIRED:
+                  value:
+                    error:
+                      code: TOKEN_EXPIRED
+                      message: Токен просрочен
+                INVALID_TOKEN:
+                  value:
+                    error:
+                      code: INVALID_TOKEN
+                      message: Недействительный токен
+        '404':
+          description: Ресурс не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                NOT_FOUND:
+                  value:
+                    error:
+                      code: NOT_FOUND
+                      message: Ресурс не найден
+        '409':
+          description: Конфликт версии
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VERSION_CONFLICT:
+                  value:
+                    error:
+                      code: VERSION_CONFLICT
+                      message: Конфликт версии
+        '500':
+          description: Внутренняя ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                INTERNAL_ERROR:
+                  value:
+                    error:
+                      code: INTERNAL_ERROR
+                      message: Внутренняя ошибка
+        '503':
+          description: Сервис недоступен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                SERVICE_UNAVAILABLE:
+                  value:
+                    error:
+                      code: SERVICE_UNAVAILABLE
+                      message: Сервис недоступен
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id004
+        description: Идентификатор ресурса
+      - *id005
+  /api/v1/plants/{id}/schedule:
+    get:
+      tags:
+      - Schedule
+      operationId: getSchedule
+      summary: Расписание ухода
+      description: Расписание ухода
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Schedule'
+              example: &id009
+                careScheduleId: 550e8400-e29b-41d4-a716-446655440002
+                plantId: 550e8400-e29b-41d4-a716-446655440000
+                wateringIntervalDays: 7
+                fertilizingIntervalDays: 30
+                nextWateringAt: null
+                nextFertilizingAt: null
+                enabled: true
+                createdAt: '2026-12-11T10:00:00Z'
+                updatedAt: '2026-12-11T10:00:00Z'
+                version: 1
+        '400':
+          description: Некорректные данные
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Некорректные данные
+        '401':
+          description: Требуется авторизация; Токен просрочен; Недействительный токен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                UNAUTHORIZED:
+                  value:
+                    error:
+                      code: UNAUTHORIZED
+                      message: Требуется авторизация
+                TOKEN_EXPIRED:
+                  value:
+                    error:
+                      code: TOKEN_EXPIRED
+                      message: Токен просрочен
+                INVALID_TOKEN:
+                  value:
+                    error:
+                      code: INVALID_TOKEN
+                      message: Недействительный токен
+        '404':
+          description: Ресурс не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                NOT_FOUND:
+                  value:
+                    error:
+                      code: NOT_FOUND
+                      message: Ресурс не найден
+        '500':
+          description: Внутренняя ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                INTERNAL_ERROR:
+                  value:
+                    error:
+                      code: INTERNAL_ERROR
+                      message: Внутренняя ошибка
+        '503':
+          description: Сервис недоступен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                SERVICE_UNAVAILABLE:
+                  value:
+                    error:
+                      code: SERVICE_UNAVAILABLE
+                      message: Сервис недоступен
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id004
+        description: Идентификатор ресурса
+    put:
+      tags:
+      - Schedule
+      operationId: putSchedule
+      summary: Сохранение расписания
+      description: version=0 для создания, иначе текущая версия; 200 при создании и изменении. Даты вычисляются/проверяются
+        сервером.
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Schedule'
+              example: *id009
+        '400':
+          description: Некорректные данные
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Некорректные данные
+        '401':
+          description: Требуется авторизация; Токен просрочен; Недействительный токен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                UNAUTHORIZED:
+                  value:
+                    error:
+                      code: UNAUTHORIZED
+                      message: Требуется авторизация
+                TOKEN_EXPIRED:
+                  value:
+                    error:
+                      code: TOKEN_EXPIRED
+                      message: Токен просрочен
+                INVALID_TOKEN:
+                  value:
+                    error:
+                      code: INVALID_TOKEN
+                      message: Недействительный токен
+        '404':
+          description: Ресурс не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                NOT_FOUND:
+                  value:
+                    error:
+                      code: NOT_FOUND
+                      message: Ресурс не найден
+        '409':
+          description: Конфликт версии
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VERSION_CONFLICT:
+                  value:
+                    error:
+                      code: VERSION_CONFLICT
+                      message: Конфликт версии
+        '500':
+          description: Внутренняя ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                INTERNAL_ERROR:
+                  value:
+                    error:
+                      code: INTERNAL_ERROR
+                      message: Внутренняя ошибка
+        '503':
+          description: Сервис недоступен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                SERVICE_UNAVAILABLE:
+                  value:
+                    error:
+                      code: SERVICE_UNAVAILABLE
+                      message: Сервис недоступен
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id004
+        description: Идентификатор ресурса
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScheduleWrite'
+            example:
+              version: 0
+              wateringIntervalDays: 7
+              fertilizingIntervalDays: 30
+              nextWateringAt: null
+              nextFertilizingAt: null
+              enabled: true
+  /api/v1/identify:
+    post:
+      tags:
+      - External
+      operationId: identify
+      summary: Распознавание растения
+      description: JPEG/PNG/WebP до 5 МиБ; пустой список — нет кандидатов. Фото не сохраняется автоматически.
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdentifyResult'
+              example:
+                candidates:
+                - scientificName: Monstera deliciosa
+                  commonName: null
+                  probability: 0.82
+        '400':
+          description: Некорректные данные
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Некорректные данные
+        '401':
+          description: Требуется авторизация; Токен просрочен; Недействительный токен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                UNAUTHORIZED:
+                  value:
+                    error:
+                      code: UNAUTHORIZED
+                      message: Требуется авторизация
+                TOKEN_EXPIRED:
+                  value:
+                    error:
+                      code: TOKEN_EXPIRED
+                      message: Токен просрочен
+                INVALID_TOKEN:
+                  value:
+                    error:
+                      code: INVALID_TOKEN
+                      message: Недействительный токен
+        '413':
+          description: Файл слишком большой
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                FILE_TOO_LARGE:
+                  value:
+                    error:
+                      code: FILE_TOO_LARGE
+                      message: Файл слишком большой
+        '415':
+          description: Неподдерживаемый формат
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                UNSUPPORTED_MEDIA_TYPE:
+                  value:
+                    error:
+                      code: UNSUPPORTED_MEDIA_TYPE
+                      message: Неподдерживаемый формат
+        '429':
+          description: Превышен лимит запросов
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                RATE_LIMIT_EXCEEDED:
+                  value:
+                    error:
+                      code: RATE_LIMIT_EXCEEDED
+                      message: Превышен лимит запросов
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+                minimum: 1
+              description: Секунды до повторной попытки, если известны
+        '500':
+          description: Внутренняя ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                INTERNAL_ERROR:
+                  value:
+                    error:
+                      code: INTERNAL_ERROR
+                      message: Внутренняя ошибка
+        '502':
+          description: Ошибка внешнего сервиса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                EXTERNAL_API_ERROR:
+                  value:
+                    error:
+                      code: EXTERNAL_API_ERROR
+                      message: Ошибка внешнего сервиса
+        '503':
+          description: Сервис недоступен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                SERVICE_UNAVAILABLE:
+                  value:
+                    error:
+                      code: SERVICE_UNAVAILABLE
+                      message: Сервис недоступен
+        '504':
+          description: Тайм-аут внешнего сервиса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                EXTERNAL_API_TIMEOUT:
+                  value:
+                    error:
+                      code: EXTERNAL_API_TIMEOUT
+                      message: Тайм-аут внешнего сервиса
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                photo:
+                  type: string
+                  format: binary
+              required:
+              - photo
+              additionalProperties: false
+  /api/v1/species/search:
+    get:
+      tags:
+      - External
+      operationId: searchSpecies
+      summary: Поиск вида
+      description: Курсор привязан к поисковому запросу; поля справки могут отсутствовать.
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpeciesPage'
+              example:
+                items:
+                - &id010
+                  speciesId: 550e8400-e29b-41d4-a716-446655440001
+                  source: perenual
+                  externalId: '123'
+                  scientificName: Monstera deliciosa
+                  commonName: null
+                  description: null
+                  light: null
+                  watering: null
+                  temperature: null
+                  fetchedAt: '2026-12-11T10:00:00Z'
+                pagination:
+                  limit: 20
+                  nextCursor: null
+                  hasMore: false
+        '400':
+          description: Некорректные данные
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Некорректные данные
+        '401':
+          description: Требуется авторизация; Токен просрочен; Недействительный токен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                UNAUTHORIZED:
+                  value:
+                    error:
+                      code: UNAUTHORIZED
+                      message: Требуется авторизация
+                TOKEN_EXPIRED:
+                  value:
+                    error:
+                      code: TOKEN_EXPIRED
+                      message: Токен просрочен
+                INVALID_TOKEN:
+                  value:
+                    error:
+                      code: INVALID_TOKEN
+                      message: Недействительный токен
+        '429':
+          description: Превышен лимит запросов
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                RATE_LIMIT_EXCEEDED:
+                  value:
+                    error:
+                      code: RATE_LIMIT_EXCEEDED
+                      message: Превышен лимит запросов
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+                minimum: 1
+              description: Секунды до повторной попытки, если известны
+        '500':
+          description: Внутренняя ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                INTERNAL_ERROR:
+                  value:
+                    error:
+                      code: INTERNAL_ERROR
+                      message: Внутренняя ошибка
+        '502':
+          description: Ошибка внешнего сервиса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                EXTERNAL_API_ERROR:
+                  value:
+                    error:
+                      code: EXTERNAL_API_ERROR
+                      message: Ошибка внешнего сервиса
+        '503':
+          description: Сервис недоступен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                SERVICE_UNAVAILABLE:
+                  value:
+                    error:
+                      code: SERVICE_UNAVAILABLE
+                      message: Сервис недоступен
+        '504':
+          description: Тайм-аут внешнего сервиса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                EXTERNAL_API_TIMEOUT:
+                  value:
+                    error:
+                      code: EXTERNAL_API_TIMEOUT
+                      message: Тайм-аут внешнего сервиса
+      parameters:
+      - name: q
+        in: query
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 100
+        description: Название вида
+      - *id006
+      - *id007
+  /api/v1/species/{id}:
+    get:
+      tags:
+      - External
+      operationId: getSpecies
+      summary: Справка о виде
+      description: Справка о виде
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Species'
+              example: *id010
+        '400':
+          description: Некорректные данные
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Некорректные данные
+        '401':
+          description: Требуется авторизация; Токен просрочен; Недействительный токен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                UNAUTHORIZED:
+                  value:
+                    error:
+                      code: UNAUTHORIZED
+                      message: Требуется авторизация
+                TOKEN_EXPIRED:
+                  value:
+                    error:
+                      code: TOKEN_EXPIRED
+                      message: Токен просрочен
+                INVALID_TOKEN:
+                  value:
+                    error:
+                      code: INVALID_TOKEN
+                      message: Недействительный токен
+        '404':
+          description: Ресурс не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                NOT_FOUND:
+                  value:
+                    error:
+                      code: NOT_FOUND
+                      message: Ресурс не найден
+        '429':
+          description: Превышен лимит запросов
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                RATE_LIMIT_EXCEEDED:
+                  value:
+                    error:
+                      code: RATE_LIMIT_EXCEEDED
+                      message: Превышен лимит запросов
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+                minimum: 1
+              description: Секунды до повторной попытки, если известны
+        '500':
+          description: Внутренняя ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                INTERNAL_ERROR:
+                  value:
+                    error:
+                      code: INTERNAL_ERROR
+                      message: Внутренняя ошибка
+        '502':
+          description: Ошибка внешнего сервиса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                EXTERNAL_API_ERROR:
+                  value:
+                    error:
+                      code: EXTERNAL_API_ERROR
+                      message: Ошибка внешнего сервиса
+        '503':
+          description: Сервис недоступен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                SERVICE_UNAVAILABLE:
+                  value:
+                    error:
+                      code: SERVICE_UNAVAILABLE
+                      message: Сервис недоступен
+        '504':
+          description: Тайм-аут внешнего сервиса
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                EXTERNAL_API_TIMEOUT:
+                  value:
+                    error:
+                      code: EXTERNAL_API_TIMEOUT
+                      message: Тайм-аут внешнего сервиса
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id004
+        description: Идентификатор ресурса
+  /api/v1/sync:
+    get:
+      tags:
+      - Sync
+      operationId: sync
+      summary: Снимок данных для синхронизации
+      description: Полный согласованный снимок личных данных, включая tombstones. Порядок kind + ID. Ревизия — сумма
+        версий всех растений, записей ухода и расписаний владельца, включая удалённые. Чтение ревизии и страницы
+        в одном согласованном снимке БД; если ревизия изменилась между страницами, 409 и перезапуск. Локальные несинхронизированные
+        изменения не стирать.
+      responses:
+        '200':
+          description: Успешный ответ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncPage'
+              example:
+                items:
+                - kind: plant
+                  data: *id003
+                pagination:
+                  limit: 20
+                  nextCursor: null
+                  hasMore: false
+                revision: '1'
+        '400':
+          description: Некорректные данные
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VALIDATION_ERROR:
+                  value:
+                    error:
+                      code: VALIDATION_ERROR
+                      message: Некорректные данные
+        '401':
+          description: Требуется авторизация; Токен просрочен; Недействительный токен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                UNAUTHORIZED:
+                  value:
+                    error:
+                      code: UNAUTHORIZED
+                      message: Требуется авторизация
+                TOKEN_EXPIRED:
+                  value:
+                    error:
+                      code: TOKEN_EXPIRED
+                      message: Токен просрочен
+                INVALID_TOKEN:
+                  value:
+                    error:
+                      code: INVALID_TOKEN
+                      message: Недействительный токен
+        '409':
+          description: Конфликт версии; Снимок изменился, начните загрузку заново
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VERSION_CONFLICT:
+                  value:
+                    error:
+                      code: VERSION_CONFLICT
+                      message: Конфликт версии
+                SYNC_RESTART_REQUIRED:
+                  value:
+                    error:
+                      code: SYNC_RESTART_REQUIRED
+                      message: Снимок изменился, начните загрузку заново
+        '500':
+          description: Внутренняя ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                INTERNAL_ERROR:
+                  value:
+                    error:
+                      code: INTERNAL_ERROR
+                      message: Внутренняя ошибка
+        '503':
+          description: Сервис недоступен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                SERVICE_UNAVAILABLE:
+                  value:
+                    error:
+                      code: SERVICE_UNAVAILABLE
+                      message: Сервис недоступен
+      parameters:
+      - *id006
+      - *id007
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+          required:
+          - code
+          - message
+          additionalProperties: false
+      required:
+      - error
+      additionalProperties: false
+    Health:
+      type: object
+      properties:
+        status:
+          const: ok
+        service:
+          type: string
+        version:
+          type: string
+      required:
+      - status
+      - service
+      - version
+      additionalProperties: false
+    Register:
+      type: object
+      properties:
+        displayName: &id012
+          type: string
+          minLength: 1
+          maxLength: 100
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          minLength: 12
+          maxLength: 128
+          writeOnly: true
+      required:
+      - displayName
+      - email
+      - password
+      additionalProperties: false
+    Login:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          minLength: 1
+          maxLength: 128
+          writeOnly: true
+      required:
+      - email
+      - password
+      additionalProperties: false
+    Refresh:
+      type: object
+      properties:
+        refreshToken: &id011
+          type: string
+          minLength: 1
+      required:
+      - refreshToken
+      additionalProperties: false
+    Tokens:
+      type: object
+      properties:
+        accessToken: *id011
+        refreshToken: *id011
+        tokenType:
+          const: Bearer
+        expiresIn:
+          const: 900
+      required:
+      - accessToken
+      - refreshToken
+      - tokenType
+      - expiresIn
+      additionalProperties: false
+    User:
+      type: object
+      properties:
+        userId: *id004
+        email:
+          type: string
+          format: email
+        displayName: *id012
+        createdAt: &id013
+          type: string
+          format: date-time
+        updatedAt: *id013
+      required:
+      - userId
+      - email
+      - displayName
+      - createdAt
+      - updatedAt
+      additionalProperties: false
+    UserPatch:
+      type: object
+      properties:
+        displayName: *id012
+      required:
+      - displayName
+      additionalProperties: false
+    PlantCreate:
+      type: object
+      properties:
+        plantId: *id004
+        name: *id012
+        speciesId:
+          anyOf:
+          - *id004
+          - type: 'null'
+        notes: &id015
+          anyOf:
+          - type: string
+            maxLength: 2000
+          - type: 'null'
+      required:
+      - plantId
+      - name
+      additionalProperties: false
+    PlantPatch:
+      type: object
+      properties:
+        version: *id014
+        name: *id012
+        speciesId:
+          anyOf:
+          - *id004
+          - type: 'null'
+        notes: *id015
+      required:
+      - version
+      additionalProperties: false
+      minProperties: 2
+    Plant:
+      type: object
+      properties:
+        plantId: *id004
+        name: *id012
+        speciesId:
+          anyOf:
+          - *id004
+          - type: 'null'
+        notes: *id015
+        hasPhoto: &id018
+          type: boolean
+        addedAt: *id013
+        updatedAt: *id013
+        version: *id014
+      required:
+      - plantId
+      - name
+      - speciesId
+      - notes
+      - hasPhoto
+      - addedAt
+      - updatedAt
+      - version
+      additionalProperties: false
+    CareCreate:
+      type: object
+      properties:
+        careRecordId: *id004
+        type: &id016
+          type: string
+          enum:
+          - WATERING
+          - FERTILIZING
+          - REPOTTING
+          - OTHER
+        occurredAt: *id013
+        note: *id015
+      required:
+      - careRecordId
+      - type
+      - occurredAt
+      additionalProperties: false
+    CareRecord:
+      type: object
+      properties:
+        careRecordId: *id004
+        plantId: *id004
+        type: *id016
+        occurredAt: *id013
+        note: *id015
+        createdAt: *id013
+        updatedAt: *id013
+        version: *id014
+      required:
+      - careRecordId
+      - plantId
+      - type
+      - occurredAt
+      - note
+      - createdAt
+      - updatedAt
+      - version
+      additionalProperties: false
+    ScheduleWrite:
+      type: object
+      properties:
+        version:
+          type: integer
+          minimum: 0
+        wateringIntervalDays: &id017
+          anyOf:
+          - type: integer
+            minimum: 1
+            maximum: 3650
+          - type: 'null'
+        fertilizingIntervalDays: *id017
+        nextWateringAt: &id019
+          anyOf:
+          - *id013
+          - type: 'null'
+        nextFertilizingAt: &id020
+          anyOf:
+          - *id013
+          - type: 'null'
+        enabled: *id018
+      required:
+      - version
+      - wateringIntervalDays
+      - fertilizingIntervalDays
+      - nextWateringAt
+      - nextFertilizingAt
+      - enabled
+      additionalProperties: false
+    Schedule:
+      type: object
+      properties:
+        careScheduleId: *id004
+        plantId: *id004
+        wateringIntervalDays: *id017
+        fertilizingIntervalDays: *id017
+        nextWateringAt: *id019
+        nextFertilizingAt: *id020
+        enabled: *id018
+        createdAt: *id013
+        updatedAt: *id013
+        version: *id014
+      required:
+      - careScheduleId
+      - plantId
+      - wateringIntervalDays
+      - fertilizingIntervalDays
+      - nextWateringAt
+      - nextFertilizingAt
+      - enabled
+      - createdAt
+      - updatedAt
+      - version
+      additionalProperties: false
+    Species:
+      type: object
+      properties:
+        speciesId: *id004
+        source:
+          type: string
+        externalId:
+          type: string
+        scientificName:
+          type: string
+        commonName:
+          anyOf:
+          - type: string
+          - type: 'null'
+        description:
+          anyOf:
+          - type: string
+          - type: 'null'
+        light:
+          anyOf:
+          - type: string
+          - type: 'null'
+        watering:
+          anyOf:
+          - type: string
+          - type: 'null'
+        temperature:
+          anyOf:
+          - type: string
+          - type: 'null'
+        fetchedAt:
+          anyOf:
+          - *id013
+          - type: 'null'
+      required:
+      - speciesId
+      - source
+      - externalId
+      - scientificName
+      - commonName
+      - description
+      - light
+      - watering
+      - temperature
+      - fetchedAt
+      additionalProperties: false
+    Candidate:
+      type: object
+      properties:
+        scientificName:
+          type: string
+        commonName:
+          anyOf:
+          - type: string
+          - type: 'null'
+        probability:
+          anyOf:
+          - type: number
+            minimum: 0
+            maximum: 1
+          - type: 'null'
+      required:
+      - scientificName
+      - commonName
+      - probability
+      additionalProperties: false
+    IdentifyResult:
+      type: object
+      properties:
+        candidates:
+          type: array
+          items:
+            $ref: '#/components/schemas/Candidate'
+      required:
+      - candidates
+      additionalProperties: false
+    Pagination:
+      type: object
+      properties:
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 100
+        nextCursor:
+          anyOf:
+          - *id021
+          - type: 'null'
+        hasMore: *id018
+      required:
+      - limit
+      - nextCursor
+      - hasMore
+      additionalProperties: false
+    PlantPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Plant'
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+      required:
+      - items
+      - pagination
+      additionalProperties: false
+    CareRecordPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CareRecord'
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+      required:
+      - items
+      - pagination
+      additionalProperties: false
+    SpeciesPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Species'
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+      required:
+      - items
+      - pagination
+      additionalProperties: false
+    Tombstone:
+      type: object
+      properties:
+        id: *id004
+        deletedAt: *id013
+        version: *id014
+      required:
+      - id
+      - deletedAt
+      - version
+      additionalProperties: false
+    SyncItem:
+      oneOf:
+      - type: object
+        properties:
+          kind:
+            const: plant
+          data:
+            $ref: '#/components/schemas/Plant'
+        required:
+        - kind
+        - data
+        additionalProperties: false
+      - type: object
+        properties:
+          kind:
+            const: careRecord
+          data:
+            $ref: '#/components/schemas/CareRecord'
+        required:
+        - kind
+        - data
+        additionalProperties: false
+      - type: object
+        properties:
+          kind:
+            const: schedule
+          data:
+            $ref: '#/components/schemas/Schedule'
+        required:
+        - kind
+        - data
+        additionalProperties: false
+      - type: object
+        properties:
+          kind:
+            const: plantDeleted
+          data:
+            $ref: '#/components/schemas/Tombstone'
+        required:
+        - kind
+        - data
+        additionalProperties: false
+      - type: object
+        properties:
+          kind:
+            const: careRecordDeleted
+          data:
+            $ref: '#/components/schemas/Tombstone'
+        required:
+        - kind
+        - data
+        additionalProperties: false
+    SyncPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SyncItem'
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+        revision:
+          type: string
+          pattern: ^[0-9]+$
+      required:
+      - items
+      - pagination
+      - revision
+      additionalProperties: false
