@@ -1,4 +1,3 @@
-
 package com.phytotick.mobile.domain.error
 
 sealed class DomainError {
@@ -17,4 +16,27 @@ sealed class DomainError {
     data object InvalidDisplayName : DomainError()
 
     data object OperationFailed : DomainError()
+
+    data class NetworkFailure(
+        val reason: NetworkFailureReason,
+        val httpStatusCode: Int? = null,
+        val apiCode: String? = null,
+        val serverMessage: String? = null,
+    ) : DomainError()
+}
+
+enum class NetworkFailureReason {
+    NO_CONNECTION,
+    TIMEOUT,
+    UNAUTHORIZED,
+    FORBIDDEN,
+    RATE_LIMITED,
+    VALIDATION,
+    NOT_FOUND,
+    SERVER,
+    HTTP_ERROR,
+    TOKEN_UNAVAILABLE,
+    INVALID_RESPONSE,
+    IO,
+    UNKNOWN,
 }
