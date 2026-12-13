@@ -168,7 +168,7 @@ PhytoTick призван помочь решить эти проблемы за 
 | Управление конфигурацией и развёртыванием | Wrangler |
 | Unit- и интеграционные тесты | Vitest |
 | API-тестирование | Postman |
-| CI/CD | GitLab CI/CD |
+| CI/CD | GitHub Actions |
 
 ## Внешние источники данных
 
@@ -266,21 +266,27 @@ npm test -- --run
 
 ## CI/CD и развёртывание
 
-Для автоматизации проверки и развёртывания серверной части подготовлен GitLab CI/CD pipeline в файле [`.gitlab-ci.yml`](.gitlab-ci.yml).
+Для автоматизации проверки и развёртывания серверной части используется **GitHub Actions**. Конфигурация workflow находится в файле [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
-Pipeline предусматривает два этапа:
+Workflow запускается автоматически при:
 
-1. **Test** — установка зависимостей и запуск тестов Vitest.
-2. **Deploy** — развёртывание Cloudflare Worker с помощью Wrangler после успешного прохождения тестового этапа.
+- `push` в ветку `main`;
+- создании или обновлении Pull Request в `main`;
+- ручном запуске через `workflow_dispatch`.
 
-Для доступа к Cloudflare в настройках CI/CD GitLab используются защищённые переменные:
+Pipeline состоит из двух последовательных заданий:
+
+1. **Server Tests** — установка Node.js 22, установка зависимостей через `npm ci` и запуск полного набора тестов Vitest (`npm test -- --run`).
+2. **Deploy Cloudflare Worker** — развёртывание Cloudflare Worker с помощью Wrangler после успешного прохождения тестов. Deploy выполняется только при `push` в `main`; для Pull Request развёртывание не запускается.
+
+Для доступа к Cloudflare в настройках репозитория GitHub (**Settings → Secrets and variables → Actions**) хранятся защищённые секреты:
 
 - `CLOUDFLARE_API_TOKEN` — API-токен Cloudflare;
 - `CLOUDFLARE_ACCOUNT_ID` — идентификатор аккаунта Cloudflare.
 
 Секретные значения не хранятся в репозитории.
 
-> Конфигурация CI/CD подготовлена. Фактический успешный запуск GitLab Pipeline и автоматического deploy необходимо подтвердить результатами выполнения pipeline в GitLab.
+**Результат проверки:** workflow `PhytoTick CI/CD` успешно выполнен в GitHub Actions. Оба задания — `Server Tests` и `Deploy Cloudflare Worker` — завершились со статусом `Success`. Общее время выполнения зафиксированного запуска — 44 секунды.
 
 ## Этапы разработки
 
@@ -308,8 +314,9 @@ Pipeline предусматривает два этапа:
 - [x] Успешный локальный запуск 53 тестов Vitest.
 - [x] Успешный запуск 46 проверок Postman.
 - [x] Подготовка тест-плана и документации по практике 11.
-- [x] Подготовка конфигурации GitLab CI/CD.
-- [ ] Финальная проверка GitLab Pipeline и автоматического развёртывания после отправки изменений в GitLab.
+- [x] Настройка GitHub Actions для автоматического запуска тестов при push и Pull Request.
+- [x] Настройка автоматического развёртывания Cloudflare Worker после успешных тестов при push в `main`.
+- [x] Успешная проверка GitHub Actions: `Server Tests` и `Deploy Cloudflare Worker` завершились со статусом `Success`.
 
 Следующий этап — разработка Android-приложения и подключение мобильного клиента к серверному API.
 
@@ -348,7 +355,9 @@ npm run cf-typegen
 
 ```text
 PhytoTick/
-├── .gitlab-ci.yml
+├── .github/
+│   └── workflows/
+│       └── ci.yml
 ├── diagrams/
 │   ├── diagram-components.drawio
 │   ├── diagram-components.drawio.png
