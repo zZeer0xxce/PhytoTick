@@ -99,6 +99,12 @@ dependencies {
     ksp(libs.androidx.room.compiler)
     testImplementation(libs.androidx.room.testing)
 
-// DataStore
+    // DataStore
     implementation(libs.androidx.datastore.preferences)
+
+    // Navigation Compose
+    implementation(libs.androidx.navigation.compose)
+
+    // Hilt ViewModel Compose
+    implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
 }

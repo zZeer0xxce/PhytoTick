@@ -3,143 +3,246 @@ package com.phytotick.mobile.ui.auth
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-import com.phytotick.mobile.domain.result.DomainResult
+import androidx.compose.ui.unit.sp
 import com.phytotick.mobile.ui.components.PhytoButton
-import com.phytotick.mobile.ui.components.PhytoCard
 import com.phytotick.mobile.ui.components.PhytoTextField
-import kotlinx.coroutines.launch
+import com.phytotick.mobile.ui.theme.LocalPhytoColors
 
 @Composable
 fun AuthScreen(
-    onSignIn: suspend (String, String) -> DomainResult<Unit>,
-    onSignedIn: () -> Unit,
+    uiState: AuthUiState,
+    onEmailChanged: (String) -> Unit,
+    onPasswordChanged: (String) -> Unit,
+    onSignIn: () -> Unit,
+    onBack: (() -> Unit)? = null,
+    onForgotPassword: (() -> Unit)? = null,
+    onCreateAccount: (() -> Unit)? = null,
 ) {
-    var email by rememberSaveable {
-        mutableStateOf("phytotick-test@example.com")
-    }
+    val colors = LocalPhytoColors.current
 
-    var password by rememberSaveable {
-        mutableStateOf("")
-    }
-
-    var isLoading by rememberSaveable {
+    var passwordVisible by rememberSaveable {
         mutableStateOf(false)
     }
-
-    var message by rememberSaveable {
-        mutableStateOf<String?>(null)
-    }
-
-    val scope = rememberCoroutineScope()
 
     Column(
         modifier =
             Modifier
                 .fillMaxSize()
-                .padding(24.dp),
-        verticalArrangement = Arrangement.Center,
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 20.dp),
     ) {
-        Text(
-            text = "PhytoTick",
-            style = MaterialTheme.typography.headlineLarge,
-        )
+        IconButton(
+            onClick = { onBack?.invoke() },
+            enabled = onBack != null,
+            modifier = Modifier.align(Alignment.Start),
+        ) {
+            Text(
+                text = "‹",
+                fontSize = 36.sp,
+                color = colors.text,
+            )
+        }
+
+        Spacer(modifier = Modifier.height(48.dp))
 
         Text(
-            text = "Вход в аккаунт",
-            style = MaterialTheme.typography.titleLarge,
+            text = "С возвращением",
+            fontSize = 28.sp,
+            lineHeight = 34.sp,
+            fontWeight = FontWeight.Bold,
+            color = colors.text,
         )
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(4.dp))
 
-        PhytoCard {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                PhytoTextField(
-                    value = email,
-                    onValueChange = {
-                        email = it
-                    },
-                    label = "Email",
-                    placeholder = "Введите email",
-                    enabled = !isLoading,
-                )
+        Text(
+            text = "Войдите, чтобы увидеть свои растения",
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.textSecondary,
+        )
 
-                OutlinedTextField(
-                    value = password,
-                    onValueChange = {
-                        password = it
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = {
-                        Text("Пароль")
-                    },
-                    singleLine = true,
-                    enabled = !isLoading,
-                    visualTransformation = PasswordVisualTransformation(),
-                )
+        Spacer(modifier = Modifier.height(28.dp))
 
-                message?.let {
+        Text(
+            text = "Электронная почта",
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = colors.textSecondary,
+        )
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        PhytoTextField(
+            value = uiState.email,
+            onValueChange = onEmailChanged,
+            placeholder = "anna@example.com",
+            enabled = !uiState.isLoading,
+            isError = uiState.errorMessage != null,
+            leadingIcon = {
+                Text("✉", fontSize = 19.sp)
+            },
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = "Пароль",
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = colors.textSecondary,
+        )
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        OutlinedTextField(
+            value = uiState.password,
+            onValueChange = onPasswordChanged,
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !uiState.isLoading,
+            singleLine = true,
+            shape = RoundedCornerShape(18.dp),
+            placeholder = {
+                Text("Введите пароль")
+            },
+            leadingIcon = {
+                Text("♙", fontSize = 21.sp)
+            },
+            trailingIcon = {
+                IconButton(
+                    onClick = {
+                        passwordVisible = !passwordVisible
+                    },
+                ) {
                     Text(
-                        text = it,
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodyMedium,
+                        text = if (passwordVisible) "◉" else "◎",
+                        color = colors.textSecondary,
+                        fontSize = 20.sp,
                     )
                 }
+            },
+            visualTransformation =
+                if (passwordVisible) {
+                    VisualTransformation.None
+                } else {
+                    PasswordVisualTransformation()
+                },
+            keyboardOptions =
+                KeyboardOptions(
+                    keyboardType = KeyboardType.Password,
+                ),
+            colors =
+                OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = colors.accent,
+                    unfocusedBorderColor = colors.outlineField,
+                    focusedTextColor = colors.text,
+                    unfocusedTextColor = colors.text,
+                    cursorColor = colors.accent,
+                    focusedContainerColor = colors.surface,
+                    unfocusedContainerColor = colors.surface,
+                    errorBorderColor = colors.danger,
+                ),
+        )
 
-                PhytoButton(
-                    text =
-                        if (isLoading) {
-                            "Выполняется вход..."
-                        } else {
-                            "Войти"
-                        },
-                    enabled = !isLoading,
-                    onClick = {
-                        if (email.isBlank() || password.isBlank()) {
-                            message = "Заполните email и пароль."
-                        } else {
-                            scope.launch {
-                                isLoading = true
-                                message = null
-
-                                when (
-                                    onSignIn(email.trim(), password)
-                                ) {
-                                    is DomainResult.Success -> {
-                                        password = ""
-                                        onSignedIn()
-                                    }
-
-                                    is DomainResult.Failure -> {
-                                        message =
-                                            "Не удалось войти. Проверьте email, пароль и подключение к интернету."
-                                    }
-                                }
-
-                                isLoading = false
-                            }
-                        }
-                    },
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            TextButton(
+                onClick = {
+                    onForgotPassword?.invoke()
+                },
+                enabled = onForgotPassword != null,
+            ) {
+                Text(
+                    text = "Забыли пароль?",
+                    color = colors.accent,
+                    fontWeight = FontWeight.SemiBold,
                 )
             }
         }
+
+        uiState.errorMessage?.let { message ->
+            Text(
+                text = message,
+                color = colors.danger,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        PhytoButton(
+            text =
+                if (uiState.isLoading) {
+                    "Выполняется вход..."
+                } else {
+                    "Войти"
+                },
+            onClick = onSignIn,
+            enabled = !uiState.isLoading,
+        )
+
+        Spacer(modifier = Modifier.weight(1f))
+
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(top = 48.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "Нет аккаунта? ",
+                color = colors.textSecondary,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+
+            TextButton(
+                onClick = {
+                    onCreateAccount?.invoke()
+                },
+                enabled = onCreateAccount != null,
+            ) {
+                Text(
+                    text = "Создать",
+                    color = colors.accent,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
     }
 }
