@@ -17,6 +17,10 @@ sealed class DomainError {
 
     data object OperationFailed : DomainError()
 
+    data object InvalidCredentials : DomainError()
+
+    data object AuthenticationFailed : DomainError()
+
     data class NetworkFailure(
         val reason: NetworkFailureReason,
         val httpStatusCode: Int? = null,

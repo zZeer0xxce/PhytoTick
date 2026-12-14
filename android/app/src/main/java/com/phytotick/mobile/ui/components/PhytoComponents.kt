@@ -32,11 +32,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.phytotick.mobile.domain.model.ThemeMode
 import com.phytotick.mobile.ui.theme.LocalPhytoColors
 import com.phytotick.mobile.ui.theme.PhytoDimensions
 import com.phytotick.mobile.ui.theme.PhytoShapes
 import com.phytotick.mobile.ui.theme.PhytoSpacing
-import com.phytotick.mobile.ui.theme.PhytoThemeMode
 
 enum class PhytoButtonStyle {
     PRIMARY,
@@ -334,8 +334,8 @@ fun PhytoBottomNavigation(
 
 @Composable
 fun PhytoThemeSettings(
-    themeMode: PhytoThemeMode,
-    onThemeModeChange: (PhytoThemeMode) -> Unit,
+    themeMode: ThemeMode,
+    onThemeModeChange: (ThemeMode) -> Unit,
     useDynamicColor: Boolean,
     onDynamicColorChange: (Boolean) -> Unit,
 ) {
@@ -351,7 +351,7 @@ fun PhytoThemeSettings(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(PhytoSpacing.space2),
         ) {
-            PhytoThemeMode.values().forEach { mode ->
+            ThemeMode.entries.forEach { mode ->
                 val label =
                     when (mode.name) {
                         "SYSTEM" -> "Системная"

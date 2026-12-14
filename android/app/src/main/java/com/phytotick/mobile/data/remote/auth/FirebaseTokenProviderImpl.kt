@@ -1,3 +1,4 @@
+
 package com.phytotick.mobile.data.remote.auth
 
 import com.google.android.gms.tasks.Tasks
@@ -20,4 +21,6 @@ class FirebaseTokenProviderImpl
                     TimeUnit.SECONDS,
                 ).token
         }
+
+        override fun getCurrentUserId(): String? = firebaseAuth.currentUser?.uid
     }

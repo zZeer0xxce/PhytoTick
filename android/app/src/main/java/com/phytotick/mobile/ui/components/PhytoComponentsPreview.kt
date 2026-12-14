@@ -13,7 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.phytotick.mobile.ui.theme.PhytoThemeMode
+import com.phytotick.mobile.domain.model.ThemeMode
 import com.phytotick.mobile.ui.theme.PhytoTickMobileTheme
 
 @Preview(
@@ -24,7 +24,7 @@ import com.phytotick.mobile.ui.theme.PhytoTickMobileTheme
 @Composable
 private fun PhytoComponentsLightPreview() {
     PhytoTickMobileTheme(
-        themeMode = PhytoThemeMode.LIGHT,
+        themeMode = ThemeMode.LIGHT,
     ) {
         PhytoComponentsContent()
     }
@@ -38,7 +38,7 @@ private fun PhytoComponentsLightPreview() {
 @Composable
 private fun PhytoComponentsDarkPreview() {
     PhytoTickMobileTheme(
-        themeMode = PhytoThemeMode.DARK,
+        themeMode = ThemeMode.DARK,
     ) {
         PhytoComponentsContent()
     }

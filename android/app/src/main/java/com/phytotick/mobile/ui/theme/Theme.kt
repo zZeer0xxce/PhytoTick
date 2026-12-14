@@ -14,12 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
-
-enum class PhytoThemeMode {
-    SYSTEM,
-    LIGHT,
-    DARK,
-}
+import com.phytotick.mobile.domain.model.ThemeMode
 
 val LocalPhytoColors =
     staticCompositionLocalOf {
@@ -97,7 +92,7 @@ private fun mapDynamicColors(
 
 @Composable
 fun PhytoTickMobileTheme(
-    themeMode: PhytoThemeMode = PhytoThemeMode.SYSTEM,
+    themeMode: ThemeMode = ThemeMode.SYSTEM,
     useDynamicColor: Boolean = false,
     content: @Composable () -> Unit,
 ) {
@@ -105,9 +100,9 @@ fun PhytoTickMobileTheme(
 
     val darkTheme =
         when (themeMode) {
-            PhytoThemeMode.SYSTEM -> systemDarkTheme
-            PhytoThemeMode.LIGHT -> false
-            PhytoThemeMode.DARK -> true
+            ThemeMode.SYSTEM -> systemDarkTheme
+            ThemeMode.LIGHT -> false
+            ThemeMode.DARK -> true
         }
 
     val baseColors =
