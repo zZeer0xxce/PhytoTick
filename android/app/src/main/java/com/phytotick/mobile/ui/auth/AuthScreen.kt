@@ -14,6 +14,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -66,10 +73,10 @@ fun AuthScreen(
             enabled = onBack != null,
             modifier = Modifier.align(Alignment.Start),
         ) {
-            Text(
-                text = "‹",
-                fontSize = 36.sp,
-                color = colors.text,
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = "Назад",
+                tint = colors.text,
             )
         }
 
@@ -109,7 +116,11 @@ fun AuthScreen(
             enabled = !uiState.isLoading,
             isError = uiState.errorMessage != null,
             leadingIcon = {
-                Text("✉", fontSize = 19.sp)
+                Icon(
+                    imageVector = Icons.Filled.Email,
+                    contentDescription = null,
+                    tint = colors.textSecondary,
+                )
             },
         )
 
@@ -135,7 +146,11 @@ fun AuthScreen(
                 Text("Введите пароль")
             },
             leadingIcon = {
-                Text("♙", fontSize = 21.sp)
+                Icon(
+                    imageVector = Icons.Filled.Lock,
+                    contentDescription = null,
+                    tint = colors.textSecondary,
+                )
             },
             trailingIcon = {
                 IconButton(
@@ -143,10 +158,20 @@ fun AuthScreen(
                         passwordVisible = !passwordVisible
                     },
                 ) {
-                    Text(
-                        text = if (passwordVisible) "◉" else "◎",
-                        color = colors.textSecondary,
-                        fontSize = 20.sp,
+                    Icon(
+                        imageVector =
+                            if (passwordVisible) {
+                                Icons.Filled.Visibility
+                            } else {
+                                Icons.Filled.VisibilityOff
+                            },
+                        contentDescription =
+                            if (passwordVisible) {
+                                "Скрыть пароль"
+                            } else {
+                                "Показать пароль"
+                            },
+                        tint = colors.textSecondary,
                     )
                 }
             },

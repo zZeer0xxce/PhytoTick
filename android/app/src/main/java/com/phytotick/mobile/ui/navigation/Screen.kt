@@ -1,13 +1,23 @@
+
 package com.phytotick.mobile.ui.navigation
 
-sealed class Screen(
-    val route: String,
-) {
-    data object Auth : Screen("auth")
+import kotlinx.serialization.Serializable
 
-    data object Plants : Screen("plants")
+sealed interface Screen {
+    @Serializable
+    data object Auth : Screen
 
-    data object Care : Screen("care")
+    @Serializable
+    data object Plants : Screen
 
-    data object Profile : Screen("profile")
+    @Serializable
+    data object Care : Screen
+
+    @Serializable
+    data object Profile : Screen
+
+    @Serializable
+    data class AddPlant(
+        val initialName: String? = null,
+    ) : Screen
 }

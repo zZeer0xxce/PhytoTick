@@ -21,10 +21,17 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Eco
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -144,9 +151,10 @@ fun PlantsScreen(
                         },
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    text = "🔔",
-                    fontSize = 22.sp,
+                Icon(
+                    imageVector = Icons.Filled.Notifications,
+                    contentDescription = "Уведомления",
+                    tint = colors.text,
                 )
 
                 Box(
@@ -169,10 +177,10 @@ fun PlantsScreen(
                 Text("Найти растение")
             },
             leadingIcon = {
-                Text(
-                    text = "⌕",
-                    fontSize = 27.sp,
-                    color = colors.textSecondary,
+                Icon(
+                    imageVector = Icons.Filled.Search,
+                    contentDescription = "Поиск",
+                    tint = colors.textSecondary,
                 )
             },
             singleLine = true,
@@ -240,9 +248,10 @@ fun PlantsScreen(
                             .background(colors.waterContainer),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        text = "💧",
-                        fontSize = 20.sp,
+                    Icon(
+                        imageVector = Icons.Filled.WaterDrop,
+                        contentDescription = null,
+                        tint = colors.accent,
                     )
                 }
 
@@ -324,9 +333,11 @@ fun PlantsScreen(
 
             is PlantsUiState.Empty -> {
                 PhytoCard {
-                    Text(
-                        text = "🌱",
-                        fontSize = 36.sp,
+                    Icon(
+                        imageVector = Icons.Filled.Eco,
+                        contentDescription = null,
+                        tint = colors.primary,
+                        modifier = Modifier.size(36.dp),
                     )
 
                     Text(
@@ -406,7 +417,10 @@ fun PlantsScreen(
                 text = "Определить",
                 modifier = Modifier.width(164.dp),
                 leadingIcon = {
-                    Text("📷", fontSize = 19.sp)
+                    Icon(
+                        imageVector = Icons.Filled.CameraAlt,
+                        contentDescription = null,
+                    )
                 },
                 onClick = onAddClick,
             )

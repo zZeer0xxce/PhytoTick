@@ -5,6 +5,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Eco
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.WaterDrop
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -16,10 +21,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import com.phytotick.mobile.domain.model.ThemeMode
 import com.phytotick.mobile.ui.auth.AuthScreen
 import com.phytotick.mobile.ui.auth.AuthViewModel
@@ -28,12 +35,9 @@ import com.phytotick.mobile.ui.components.PhytoButton
 import com.phytotick.mobile.ui.components.PhytoCard
 import com.phytotick.mobile.ui.components.PhytoNavigationItem
 import com.phytotick.mobile.ui.components.PhytoThemeSettings
-import com.phytotick.mobile.ui.navigation.Screen
 import com.phytotick.mobile.ui.plants.AddPlantScreen
 import com.phytotick.mobile.ui.plants.PlantsScreen
 import com.phytotick.mobile.ui.plants.PlantsViewModel
-
-private const val ADD_PLANT_ROUTE = "plants/add"
 
 @Composable
 fun PhytoNavGraph(
@@ -48,38 +52,56 @@ fun PhytoNavGraph(
     val authState by authViewModel.uiState.collectAsState()
 
     val backStackEntry by navController.currentBackStackEntryAsState()
-    val currentRoute = backStackEntry?.destination?.route
+    val currentDestination = backStackEntry?.destination
+
+    // Проверяем текущий экран по типу маршрута.
+    val isAuthDestination =
+        currentDestination?.hasRoute<Screen.Auth>() == true
+
+    val isPlantsDestination =
+        currentDestination?.hasRoute<Screen.Plants>() == true
+
+    val isAddPlantDestination =
+        currentDestination?.hasRoute<Screen.AddPlant>() == true
+
+    val isCareDestination =
+        currentDestination?.hasRoute<Screen.Care>() == true
+
+    val isProfileDestination =
+        currentDestination?.hasRoute<Screen.Profile>() == true
+
+    val isAuthenticatedDestination =
+        isPlantsDestination ||
+            isAddPlantDestination ||
+            isCareDestination ||
+            isProfileDestination
 
     val startDestination =
         if (authState.isAuthenticated) {
-            Screen.Plants.route
+            Screen.Plants
         } else {
-            Screen.Auth.route
+            Screen.Auth
         }
 
-    LaunchedEffect(authState.isAuthenticated, currentRoute) {
+    // Перенаправление после входа и выхода из аккаунта.
+    LaunchedEffect(
+        authState.isAuthenticated,
+        isAuthDestination,
+        isAuthenticatedDestination,
+    ) {
         when {
-            authState.isAuthenticated &&
-                currentRoute == Screen.Auth.route -> {
-                navController.navigate(Screen.Plants.route) {
-                    popUpTo(Screen.Auth.route) {
+            authState.isAuthenticated && isAuthDestination -> {
+                navController.navigate(Screen.Plants) {
+                    popUpTo(Screen.Auth) {
                         inclusive = true
                     }
                     launchSingleTop = true
                 }
             }
 
-            !authState.isAuthenticated &&
-                currentRoute in
-                listOf(
-                    Screen.Plants.route,
-                    ADD_PLANT_ROUTE,
-                    Screen.Care.route,
-                    Screen.Profile.route,
-                )
-            -> {
-                navController.navigate(Screen.Auth.route) {
-                    popUpTo(Screen.Plants.route) {
+            !authState.isAuthenticated && isAuthenticatedDestination -> {
+                navController.navigate(Screen.Auth) {
+                    popUpTo(Screen.Plants) {
                         inclusive = true
                     }
                     launchSingleTop = true
@@ -92,50 +114,56 @@ fun PhytoNavGraph(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
             if (
-                currentRoute in
-                listOf(
-                    Screen.Plants.route,
-                    Screen.Care.route,
-                    Screen.Profile.route,
-                )
+                isPlantsDestination ||
+                isCareDestination ||
+                isProfileDestination
             ) {
                 PhytoBottomNavigation(
                     items =
                         listOf(
                             PhytoNavigationItem(
                                 label = "Растения",
-                                selected = currentRoute == Screen.Plants.route,
+                                selected = isPlantsDestination,
                                 onClick = {
-                                    navController.navigate(Screen.Plants.route) {
+                                    navController.navigate(Screen.Plants) {
                                         launchSingleTop = true
                                     }
                                 },
                                 icon = {
-                                    Text("🌿")
+                                    Icon(
+                                        imageVector = Icons.Filled.Eco,
+                                        contentDescription = null,
+                                    )
                                 },
                             ),
                             PhytoNavigationItem(
                                 label = "Уход",
-                                selected = currentRoute == Screen.Care.route,
+                                selected = isCareDestination,
                                 onClick = {
-                                    navController.navigate(Screen.Care.route) {
+                                    navController.navigate(Screen.Care) {
                                         launchSingleTop = true
                                     }
                                 },
                                 icon = {
-                                    Text("💧")
+                                    Icon(
+                                        imageVector = Icons.Filled.WaterDrop,
+                                        contentDescription = null,
+                                    )
                                 },
                             ),
                             PhytoNavigationItem(
                                 label = "Профиль",
-                                selected = currentRoute == Screen.Profile.route,
+                                selected = isProfileDestination,
                                 onClick = {
-                                    navController.navigate(Screen.Profile.route) {
+                                    navController.navigate(Screen.Profile) {
                                         launchSingleTop = true
                                     }
                                 },
                                 icon = {
-                                    Text("👤")
+                                    Icon(
+                                        imageVector = Icons.Filled.Person,
+                                        contentDescription = null,
+                                    )
                                 },
                             ),
                         ),
@@ -148,7 +176,8 @@ fun PhytoNavGraph(
             startDestination = startDestination,
             modifier = Modifier.padding(innerPadding),
         ) {
-            composable(Screen.Auth.route) {
+            // Авторизация.
+            composable<Screen.Auth> {
                 AuthScreen(
                     uiState = authState,
                     onEmailChanged = authViewModel::onEmailChanged,
@@ -157,7 +186,8 @@ fun PhytoNavGraph(
                 )
             }
 
-            composable(Screen.Plants.route) {
+            // Главный экран.
+            composable<Screen.Plants> {
                 val plantsViewModel: PlantsViewModel = hiltViewModel()
                 val plantsState by plantsViewModel.uiState.collectAsState()
 
@@ -165,21 +195,30 @@ fun PhytoNavGraph(
                     uiState = plantsState,
                     onRetry = plantsViewModel::loadPlants,
                     onCareClick = {
-                        navController.navigate(Screen.Care.route) {
+                        navController.navigate(Screen.Care) {
                             launchSingleTop = true
                         }
                     },
                     onAddClick = {
-                        navController.navigate(ADD_PLANT_ROUTE)
+                        navController.navigate(
+                            Screen.AddPlant(),
+                        )
                     },
                 )
             }
 
-            composable(ADD_PLANT_ROUTE) { backStackEntry ->
+            // Добавление растения.
+            composable<Screen.AddPlant> { addPlantBackStackEntry ->
 
+                // Получаем аргументы типизированного маршрута.
+                val addPlantRoute =
+                    addPlantBackStackEntry.toRoute<Screen.AddPlant>()
+
+                // Получаем ViewModel предыдущего экрана Plants.
+                // Это сохраняет общее состояние коллекции.
                 val plantsBackStackEntry =
-                    remember(backStackEntry) {
-                        navController.getBackStackEntry(Screen.Plants.route)
+                    remember(addPlantBackStackEntry) {
+                        navController.getBackStackEntry(Screen.Plants)
                     }
 
                 val plantsViewModel: PlantsViewModel =
@@ -189,6 +228,7 @@ fun PhytoNavGraph(
 
                 AddPlantScreen(
                     uiState = plantsState,
+                    initialName = addPlantRoute.initialName,
                     onBack = {
                         navController.popBackStack()
                     },
@@ -198,11 +238,13 @@ fun PhytoNavGraph(
                 )
             }
 
-            composable(Screen.Care.route) {
+            // Раздел ухода.
+            composable<Screen.Care> {
                 CarePlaceholderScreen()
             }
 
-            composable(Screen.Profile.route) {
+            // Профиль.
+            composable<Screen.Profile> {
                 ProfileScreen(
                     themeMode = themeMode,
                     onThemeModeChange = onThemeModeChange,

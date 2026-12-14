@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.ktlint)
     alias(libs.plugins.room)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 if (file("google-services.json").exists()) {
@@ -107,4 +108,6 @@ dependencies {
 
     // Hilt ViewModel Compose
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
+
+    implementation("androidx.compose.material:material-icons-extended")
 }
