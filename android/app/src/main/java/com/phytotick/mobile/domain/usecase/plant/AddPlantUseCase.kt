@@ -1,4 +1,3 @@
-
 package com.phytotick.mobile.domain.usecase.plant
 
 import com.phytotick.mobile.domain.error.DomainError
@@ -6,6 +5,7 @@ import com.phytotick.mobile.domain.model.Plant
 import com.phytotick.mobile.domain.repository.PlantRepository
 import com.phytotick.mobile.domain.result.DomainResult
 import com.phytotick.mobile.domain.result.runDomainCall
+import com.phytotick.mobile.domain.validation.PlantNameValidator
 import javax.inject.Inject
 
 class AddPlantUseCase
@@ -17,14 +17,19 @@ class AddPlantUseCase
             name: String,
             notes: String? = null,
         ): DomainResult<Plant> {
-            if (name.isBlank()) {
-                return DomainResult.Failure(DomainError.InvalidPlantName)
+            if (PlantNameValidator.validate(name) != null) {
+                return DomainResult.Failure(
+                    DomainError.InvalidPlantName,
+                )
             }
 
             return runDomainCall {
                 repository.addPlant(
                     name = name.trim(),
-                    notes = notes?.trim()?.takeIf { it.isNotEmpty() },
+                    notes =
+                        notes
+                            ?.trim()
+                            ?.takeIf { it.isNotEmpty() },
                 )
             }
         }

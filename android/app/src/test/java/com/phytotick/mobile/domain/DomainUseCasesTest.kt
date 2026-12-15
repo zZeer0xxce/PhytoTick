@@ -1,4 +1,3 @@
-
 package com.phytotick.mobile.domain
 
 import com.phytotick.mobile.domain.error.DomainError
@@ -31,7 +30,8 @@ import org.junit.Test
 import java.time.Instant
 
 class DomainUseCasesTest {
-    private val time = Instant.parse("2026-12-13T10:00:00Z")
+    private val time =
+        Instant.parse("2026-12-13T10:00:00Z")
 
     private fun createPlant() =
         Plant(
@@ -64,12 +64,31 @@ class DomainUseCasesTest {
     @Test
     fun addPlantRejectsBlankName() =
         runBlocking {
-            val useCase = AddPlantUseCase(FakePlantRepository())
+            val useCase =
+                AddPlantUseCase(FakePlantRepository())
 
             val result = useCase("   ")
 
             assertEquals(
-                DomainResult.Failure(DomainError.InvalidPlantName),
+                DomainResult.Failure(
+                    DomainError.InvalidPlantName,
+                ),
+                result,
+            )
+        }
+
+    @Test
+    fun addPlantRejectsTooShortName() =
+        runBlocking {
+            val useCase =
+                AddPlantUseCase(FakePlantRepository())
+
+            val result = useCase("A")
+
+            assertEquals(
+                DomainResult.Failure(
+                    DomainError.InvalidPlantName,
+                ),
                 result,
             )
         }
@@ -77,7 +96,8 @@ class DomainUseCasesTest {
     @Test
     fun addPlantTrimsInput() =
         runBlocking {
-            val useCase = AddPlantUseCase(FakePlantRepository())
+            val useCase =
+                AddPlantUseCase(FakePlantRepository())
 
             val result =
                 useCase(
@@ -96,22 +116,30 @@ class DomainUseCasesTest {
         runBlocking {
             val repository = FakePlantRepository()
             val plant = createPlant()
+
             repository.seed(plant)
 
-            val result = GetPlantsUseCase(repository)()
+            val result =
+                GetPlantsUseCase(repository)()
 
-            assertEquals(listOf(plant), result.successData())
+            assertEquals(
+                listOf(plant),
+                result.successData(),
+            )
         }
 
     @Test
     fun getPlantReturnsNotFoundWhenPlantDoesNotExist() =
         runBlocking {
-            val useCase = GetPlantUseCase(FakePlantRepository())
+            val useCase =
+                GetPlantUseCase(FakePlantRepository())
 
             val result = useCase("missing-id")
 
             assertEquals(
-                DomainResult.Failure(DomainError.PlantNotFound),
+                DomainResult.Failure(
+                    DomainError.PlantNotFound,
+                ),
                 result,
             )
         }
@@ -120,6 +148,7 @@ class DomainUseCasesTest {
     fun updatePlantChangesPlantData() =
         runBlocking {
             val repository = FakePlantRepository()
+
             repository.seed(createPlant())
 
             val result =
@@ -131,21 +160,40 @@ class DomainUseCasesTest {
 
             val plant = result.successData()
 
-            assertEquals("Monstera Deliciosa", plant.name)
-            assertEquals("New notes", plant.notes)
-            assertEquals(2, plant.version)
+            assertEquals(
+                "Monstera Deliciosa",
+                plant.name,
+            )
+
+            assertEquals(
+                "New notes",
+                plant.notes,
+            )
+
+            assertEquals(
+                2,
+                plant.version,
+            )
         }
 
     @Test
     fun deletePlantRemovesPlant() =
         runBlocking {
             val repository = FakePlantRepository()
+
             repository.seed(createPlant())
 
-            val result = DeletePlantUseCase(repository)("plant-1")
+            val result =
+                DeletePlantUseCase(repository)("plant-1")
 
-            assertEquals(DomainResult.Success(Unit), result)
-            assertTrue(repository.getPlants().isEmpty())
+            assertEquals(
+                DomainResult.Success(Unit),
+                result,
+            )
+
+            assertTrue(
+                repository.getPlants().isEmpty(),
+            )
         }
 
     // Care Record Use Cases
@@ -155,17 +203,25 @@ class DomainUseCasesTest {
         runBlocking {
             val repository = FakeCareRecordRepository()
             val record = createCareRecord()
+
             repository.seed(record)
 
-            val result = GetCareRecordsUseCase(repository)("plant-1")
+            val result =
+                GetCareRecordsUseCase(repository)("plant-1")
 
-            assertEquals(listOf(record), result.successData())
+            assertEquals(
+                listOf(record),
+                result.successData(),
+            )
         }
 
     @Test
     fun addCareRecordCreatesRecord() =
         runBlocking {
-            val useCase = AddCareRecordUseCase(FakeCareRecordRepository())
+            val useCase =
+                AddCareRecordUseCase(
+                    FakeCareRecordRepository(),
+                )
 
             val result =
                 useCase(
@@ -177,15 +233,27 @@ class DomainUseCasesTest {
 
             val record = result.successData()
 
-            assertEquals("plant-1", record.plantId)
-            assertEquals(CareType.WATERING, record.type)
-            assertEquals("Watered", record.note)
+            assertEquals(
+                "plant-1",
+                record.plantId,
+            )
+
+            assertEquals(
+                CareType.WATERING,
+                record.type,
+            )
+
+            assertEquals(
+                "Watered",
+                record.note,
+            )
         }
 
     @Test
     fun updateCareRecordChangesRecord() =
         runBlocking {
             val repository = FakeCareRecordRepository()
+
             repository.seed(createCareRecord())
 
             val result =
@@ -198,21 +266,42 @@ class DomainUseCasesTest {
 
             val record = result.successData()
 
-            assertEquals(CareType.FERTILIZING, record.type)
-            assertEquals("Fertilized", record.note)
-            assertEquals(2, record.version)
+            assertEquals(
+                CareType.FERTILIZING,
+                record.type,
+            )
+
+            assertEquals(
+                "Fertilized",
+                record.note,
+            )
+
+            assertEquals(
+                2,
+                record.version,
+            )
         }
 
     @Test
     fun deleteCareRecordRemovesRecord() =
         runBlocking {
             val repository = FakeCareRecordRepository()
+
             repository.seed(createCareRecord())
 
-            val result = DeleteCareRecordUseCase(repository)("record-1")
+            val result =
+                DeleteCareRecordUseCase(repository)(
+                    "record-1",
+                )
 
-            assertEquals(DomainResult.Success(Unit), result)
-            assertTrue(repository.getCareRecords("plant-1").isEmpty())
+            assertEquals(
+                DomainResult.Success(Unit),
+                result,
+            )
+
+            assertTrue(
+                repository.getCareRecords("plant-1").isEmpty(),
+            )
         }
 
     // Care Schedule Use Cases
@@ -225,7 +314,10 @@ class DomainUseCasesTest {
                     FakeCareScheduleRepository(),
                 )("plant-1")
 
-            assertEquals(null, result.successData())
+            assertEquals(
+                null,
+                result.successData(),
+            )
         }
 
     @Test
@@ -244,7 +336,9 @@ class DomainUseCasesTest {
                 )
 
             assertEquals(
-                DomainResult.Failure(DomainError.InvalidCareSchedule),
+                DomainResult.Failure(
+                    DomainError.InvalidCareSchedule,
+                ),
                 result,
             )
         }
@@ -266,8 +360,16 @@ class DomainUseCasesTest {
 
             val schedule = result.successData()
 
-            assertEquals(7, schedule.wateringIntervalDays)
-            assertEquals(30, schedule.fertilizingIntervalDays)
+            assertEquals(
+                7,
+                schedule.wateringIntervalDays,
+            )
+
+            assertEquals(
+                30,
+                schedule.fertilizingIntervalDays,
+            )
+
             assertTrue(schedule.enabled)
         }
 
@@ -283,9 +385,15 @@ class DomainUseCasesTest {
                 enabled = true,
             )
 
-            val result = DisableCareScheduleUseCase(repository)("plant-1")
+            val result =
+                DisableCareScheduleUseCase(repository)(
+                    "plant-1",
+                )
 
-            assertEquals(false, result.successData().enabled)
+            assertEquals(
+                false,
+                result.successData().enabled,
+            )
         }
 
     // User Use Cases
@@ -295,20 +403,47 @@ class DomainUseCasesTest {
         runBlocking {
             val repository = FakeUserRepository()
 
-            val result = GetCurrentUserUseCase(repository)()
+            val result =
+                GetCurrentUserUseCase(repository)()
 
-            assertEquals(repository.profile, result.successData())
+            assertEquals(
+                repository.profile,
+                result.successData(),
+            )
         }
 
     @Test
     fun updateDisplayNameRejectsBlankName() =
         runBlocking {
-            val useCase = UpdateDisplayNameUseCase(FakeUserRepository())
+            val useCase =
+                UpdateDisplayNameUseCase(
+                    FakeUserRepository(),
+                )
 
             val result = useCase("   ")
 
             assertEquals(
-                DomainResult.Failure(DomainError.InvalidDisplayName),
+                DomainResult.Failure(
+                    DomainError.InvalidDisplayName,
+                ),
+                result,
+            )
+        }
+
+    @Test
+    fun updateDisplayNameRejectsTooShortName() =
+        runBlocking {
+            val useCase =
+                UpdateDisplayNameUseCase(
+                    FakeUserRepository(),
+                )
+
+            val result = useCase("A")
+
+            assertEquals(
+                DomainResult.Failure(
+                    DomainError.InvalidDisplayName,
+                ),
                 result,
             )
         }
@@ -316,10 +451,17 @@ class DomainUseCasesTest {
     @Test
     fun updateDisplayNameTrimsInput() =
         runBlocking {
-            val useCase = UpdateDisplayNameUseCase(FakeUserRepository())
+            val useCase =
+                UpdateDisplayNameUseCase(
+                    FakeUserRepository(),
+                )
 
-            val result = useCase("  PhytoTick User  ")
+            val result =
+                useCase("  PhytoTick User  ")
 
-            assertEquals("PhytoTick User", result.successData().displayName)
+            assertEquals(
+                "PhytoTick User",
+                result.successData().displayName,
+            )
         }
 }

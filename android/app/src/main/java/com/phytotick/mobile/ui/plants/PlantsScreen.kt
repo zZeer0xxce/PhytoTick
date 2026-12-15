@@ -68,6 +68,7 @@ fun PlantsScreen(
     onRetry: () -> Unit,
     onCareClick: () -> Unit,
     onAddClick: () -> Unit,
+    onPlantClick: (String) -> Unit,
 ) {
     var searchQuery by rememberSaveable {
         mutableStateOf("")
@@ -390,6 +391,9 @@ fun PlantsScreen(
                                     plant = plant,
                                     variant = rowIndex * 2 + columnIndex,
                                     modifier = Modifier.weight(1f),
+                                    onClick = {
+                                        onPlantClick(plant.id)
+                                    },
                                 )
                             }
 
@@ -464,6 +468,7 @@ private fun PlantCard(
     plant: Plant,
     variant: Int,
     modifier: Modifier = Modifier,
+    onClick: () -> Unit,
 ) {
     val colors = LocalPhytoColors.current
 
@@ -473,6 +478,7 @@ private fun PlantCard(
                 .clip(RoundedCornerShape(20.dp))
                 .background(colors.surface)
                 .border(1.dp, colors.outline, RoundedCornerShape(20.dp))
+                .clickable(onClick = onClick)
                 .padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {

@@ -1,4 +1,3 @@
-
 package com.phytotick.mobile.ui.plants
 
 import androidx.compose.foundation.BorderStroke
@@ -27,7 +26,6 @@ import androidx.compose.material.icons.filled.Eco
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -36,7 +34,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -49,6 +46,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.phytotick.mobile.domain.validation.PlantNameValidator
 import com.phytotick.mobile.ui.components.PhytoButton
 import com.phytotick.mobile.ui.components.PhytoChip
 import com.phytotick.mobile.ui.components.PhytoTextField
@@ -72,38 +70,54 @@ private val plantLocationOptions =
     )
 
 private val lightOptions =
-    listOf("Яркий свет", "Рассеянный", "Полутень")
+    listOf(
+        "Яркий свет",
+        "Рассеянный",
+        "Полутень",
+    )
 
 private val lastWateredOptions =
-    listOf("Сегодня", "Вчера", "3 дня назад")
+    listOf(
+        "Сегодня",
+        "Вчера",
+        "3 дня назад",
+    )
 
 @Composable
 fun AddPlantScreen(
     uiState: PlantsUiState,
     onBack: () -> Unit,
     onAddPlant: (String, String?) -> Unit,
+    onIdentifyClick: () -> Unit,
     initialName: String? = null,
 ) {
     var name by rememberSaveable(initialName) {
         mutableStateOf(initialName.orEmpty())
     }
+
     var selectedSpecies by rememberSaveable {
         mutableStateOf(plantSpeciesOptions.first())
     }
+
     var selectedLight by rememberSaveable {
         mutableStateOf(lightOptions.first())
     }
+
     var selectedLocation by rememberSaveable {
         mutableStateOf(plantLocationOptions.first())
     }
+
     var lastWatered by rememberSaveable {
         mutableStateOf(lastWateredOptions.first())
     }
+
     var automaticCare by rememberSaveable {
         mutableStateOf(true)
     }
-    var submitted by rememberSaveable { mutableStateOf(false) }
-    var showPhotoInfo by rememberSaveable { mutableStateOf(false) }
+
+    var submitted by rememberSaveable {
+        mutableStateOf(false)
+    }
 
     val colors = LocalPhytoColors.current
 
@@ -134,8 +148,18 @@ fun AddPlantScreen(
         uiState is PlantsUiState.Content ||
             uiState is PlantsUiState.Empty
 
-    LaunchedEffect(submitted, isAdding, message, messageIsError) {
-        if (submitted && !isAdding && message != null && !messageIsError) {
+    LaunchedEffect(
+        submitted,
+        isAdding,
+        message,
+        messageIsError,
+    ) {
+        if (
+            submitted &&
+            !isAdding &&
+            message != null &&
+            !messageIsError
+        ) {
             onBack()
         }
     }
@@ -147,7 +171,10 @@ fun AddPlantScreen(
                 .background(colors.background)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
-                .padding(top = 12.dp, bottom = 24.dp),
+                .padding(
+                    top = 12.dp,
+                    bottom = 24.dp,
+                ),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(
@@ -173,11 +200,13 @@ fun AddPlantScreen(
                 color = colors.text,
             )
 
-            Spacer(modifier = Modifier.size(40.dp))
+            Spacer(
+                modifier = Modifier.size(40.dp),
+            )
         }
 
         PhotoIdentificationBanner(
-            onClick = { showPhotoInfo = true },
+            onClick = onIdentifyClick,
         )
 
         FormSectionLabel("Вид растения")
@@ -185,7 +214,9 @@ fun AddPlantScreen(
         SelectionField(
             value = selectedSpecies,
             options = plantSpeciesOptions,
-            onSelected = { selectedSpecies = it },
+            onSelected = {
+                selectedSpecies = it
+            },
             leadingIcon = {
                 Icon(
                     imageVector = Icons.Filled.Search,
@@ -199,10 +230,20 @@ fun AddPlantScreen(
 
         PhytoTextField(
             value = name,
-            onValueChange = { name = it },
+            onValueChange = {
+                name = it
+            },
             placeholder = "Например, Санни",
             enabled = !isAdding,
-            isError = submitted && name.isBlank(),
+            isError =
+                submitted &&
+                    PlantNameValidator.validate(name) != null,
+            supportingText =
+                if (submitted) {
+                    PlantNameValidator.validate(name)
+                } else {
+                    null
+                },
             singleLine = true,
             leadingIcon = {
                 Icon(
@@ -224,7 +265,9 @@ fun AddPlantScreen(
                 PhytoChip(
                     text = option,
                     selected = selectedLight == option,
-                    onClick = { selectedLight = option },
+                    onClick = {
+                        selectedLight = option
+                    },
                     enabled = !isAdding,
                 )
             }
@@ -235,7 +278,9 @@ fun AddPlantScreen(
         SelectionField(
             value = selectedLocation,
             options = plantLocationOptions,
-            onSelected = { selectedLocation = it },
+            onSelected = {
+                selectedLocation = it
+            },
             leadingIcon = {
                 Icon(
                     imageVector = Icons.Filled.LocationOn,
@@ -245,7 +290,9 @@ fun AddPlantScreen(
             },
         )
 
-        FormSectionLabel("Когда поливали в последний раз")
+        FormSectionLabel(
+            "Когда поливали в последний раз",
+        )
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -256,7 +303,9 @@ fun AddPlantScreen(
                 PhytoChip(
                     text = option,
                     selected = lastWatered == option,
-                    onClick = { lastWatered = option },
+                    onClick = {
+                        lastWatered = option
+                    },
                     enabled = !isAdding,
                 )
             }
@@ -264,14 +313,21 @@ fun AddPlantScreen(
 
         AutomaticCareCard(
             checked = automaticCare,
-            onCheckedChange = { automaticCare = it },
+            onCheckedChange = {
+                automaticCare = it
+            },
             enabled = !isAdding,
         )
 
         if (submitted && message != null) {
             Text(
                 text = message,
-                color = if (messageIsError) colors.danger else colors.accent,
+                color =
+                    if (messageIsError) {
+                        colors.danger
+                    } else {
+                        colors.accent
+                    },
                 style = MaterialTheme.typography.bodySmall,
             )
         }
@@ -284,7 +340,9 @@ fun AddPlantScreen(
             )
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(
+            modifier = Modifier.height(12.dp),
+        )
 
         PhytoButton(
             text =
@@ -296,27 +354,12 @@ fun AddPlantScreen(
             enabled = canAdd && !isAdding,
             onClick = {
                 submitted = true
-                onAddPlant(name.trim(), null)
-            },
-        )
-    }
 
-    if (showPhotoInfo) {
-        AlertDialog(
-            onDismissRequest = { showPhotoInfo = false },
-            title = {
-                Text("Определение по фото")
-            },
-            text = {
-                Text(
-                    "Распознавание растений по фотографии подключим на следующем этапе проекта.",
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = { showPhotoInfo = false },
-                ) {
-                    Text("Понятно")
+                if (PlantNameValidator.validate(name) == null) {
+                    onAddPlant(
+                        name.trim(),
+                        null,
+                    )
                 }
             },
         )
@@ -350,7 +393,10 @@ private fun PhotoIdentificationBanner(onClick: () -> Unit) {
                 .clip(shape)
                 .background(colors.tint)
                 .clickable(onClick = onClick)
-                .padding(horizontal = 12.dp, vertical = 12.dp),
+                .padding(
+                    horizontal = 12.dp,
+                    vertical = 12.dp,
+                ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -403,7 +449,11 @@ private fun SelectionField(
     leadingIcon: @Composable () -> Unit,
 ) {
     val colors = LocalPhytoColors.current
-    var expanded by rememberSaveable { mutableStateOf(false) }
+
+    var expanded by rememberSaveable {
+        mutableStateOf(false)
+    }
+
     val shape = RoundedCornerShape(16.dp)
 
     Box {
@@ -414,10 +464,17 @@ private fun SelectionField(
                     .clip(shape)
                     .background(colors.surface)
                     .border(
-                        BorderStroke(1.dp, colors.outlineField),
+                        BorderStroke(
+                            1.dp,
+                            colors.outlineField,
+                        ),
                         shape,
-                    ).clickable { expanded = true }
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                    ).clickable {
+                        expanded = true
+                    }.padding(
+                        horizontal = 16.dp,
+                        vertical = 14.dp,
+                    ),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -440,12 +497,16 @@ private fun SelectionField(
 
         DropdownMenu(
             expanded = expanded,
-            onDismissRequest = { expanded = false },
+            onDismissRequest = {
+                expanded = false
+            },
             modifier = Modifier.background(colors.surface),
         ) {
             options.forEach { option ->
                 DropdownMenuItem(
-                    text = { Text(option) },
+                    text = {
+                        Text(option)
+                    },
                     onClick = {
                         onSelected(option)
                         expanded = false
@@ -472,9 +533,15 @@ private fun AutomaticCareCard(
                 .clip(shape)
                 .background(colors.surface)
                 .border(
-                    BorderStroke(1.dp, colors.outline),
+                    BorderStroke(
+                        1.dp,
+                        colors.outline,
+                    ),
                     shape,
-                ).padding(horizontal = 16.dp, vertical = 14.dp),
+                ).padding(
+                    horizontal = 16.dp,
+                    vertical = 14.dp,
+                ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {

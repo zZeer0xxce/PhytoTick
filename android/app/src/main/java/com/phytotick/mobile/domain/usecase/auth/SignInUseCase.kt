@@ -4,6 +4,7 @@ import com.phytotick.mobile.domain.error.DomainError
 import com.phytotick.mobile.domain.repository.AuthRepository
 import com.phytotick.mobile.domain.result.DomainResult
 import com.phytotick.mobile.domain.result.runDomainCall
+import com.phytotick.mobile.domain.validation.SignInValidator
 import javax.inject.Inject
 
 class SignInUseCase
@@ -15,7 +16,7 @@ class SignInUseCase
             email: String,
             password: String,
         ): DomainResult<Unit> {
-            if (email.isBlank() || password.isBlank()) {
+            if (!SignInValidator.isValid(email, password)) {
                 return DomainResult.Failure(
                     DomainError.InvalidCredentials,
                 )

@@ -1,4 +1,3 @@
-
 package com.phytotick.mobile.domain.repository
 
 import com.phytotick.mobile.domain.model.ThemeMode
@@ -11,4 +10,12 @@ interface UserPreferencesRepository {
     suspend fun updateThemeMode(themeMode: ThemeMode)
 
     suspend fun updateDynamicColor(enabled: Boolean)
+
+    suspend fun updateNotificationsEnabled(enabled: Boolean)
+
+    suspend fun updateReminderTime(time: String)
+
+    suspend fun updateLanguage(language: String)
+
+    suspend fun updateTemperatureUnit(unit: String)
 }

@@ -1,4 +1,3 @@
-
 package com.phytotick.mobile.ui.auth
 
 import androidx.compose.foundation.layout.Arrangement
@@ -51,7 +50,6 @@ fun AuthScreen(
     onPasswordChanged: (String) -> Unit,
     onSignIn: () -> Unit,
     onBack: (() -> Unit)? = null,
-    onForgotPassword: (() -> Unit)? = null,
     onCreateAccount: (() -> Unit)? = null,
 ) {
     val colors = LocalPhytoColors.current
@@ -69,7 +67,9 @@ fun AuthScreen(
                 .padding(horizontal = 24.dp, vertical = 20.dp),
     ) {
         IconButton(
-            onClick = { onBack?.invoke() },
+            onClick = {
+                onBack?.invoke()
+            },
             enabled = onBack != null,
             modifier = Modifier.align(Alignment.Start),
         ) {
@@ -114,7 +114,8 @@ fun AuthScreen(
             onValueChange = onEmailChanged,
             placeholder = "anna@example.com",
             enabled = !uiState.isLoading,
-            isError = uiState.errorMessage != null,
+            isError = uiState.emailError != null,
+            supportingText = uiState.emailError,
             leadingIcon = {
                 Icon(
                     imageVector = Icons.Filled.Email,
@@ -140,6 +141,11 @@ fun AuthScreen(
             onValueChange = onPasswordChanged,
             modifier = Modifier.fillMaxWidth(),
             enabled = !uiState.isLoading,
+            isError = uiState.passwordError != null,
+            supportingText =
+                uiState.passwordError?.let { message ->
+                    { Text(message) }
+                },
             singleLine = true,
             shape = RoundedCornerShape(18.dp),
             placeholder = {
@@ -197,24 +203,6 @@ fun AuthScreen(
                     errorBorderColor = colors.danger,
                 ),
         )
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.End,
-        ) {
-            TextButton(
-                onClick = {
-                    onForgotPassword?.invoke()
-                },
-                enabled = onForgotPassword != null,
-            ) {
-                Text(
-                    text = "Забыли пароль?",
-                    color = colors.accent,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-        }
 
         uiState.errorMessage?.let { message ->
             Text(

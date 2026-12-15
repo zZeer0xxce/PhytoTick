@@ -26,9 +26,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         setContent {
-            val preferences by userPreferencesRepository.preferences.collectAsState(
-                initial = UserPreferences(),
-            )
+            val preferences by
+                userPreferencesRepository.preferences.collectAsState(
+                    initial = UserPreferences(),
+                )
 
             val coroutineScope = rememberCoroutineScope()
 
@@ -37,16 +38,41 @@ class MainActivity : ComponentActivity() {
                 useDynamicColor = preferences.useDynamicColor,
             ) {
                 PhytoNavGraph(
-                    themeMode = preferences.themeMode,
+                    preferences = preferences,
                     onThemeModeChange = { mode ->
                         coroutineScope.launch {
-                            userPreferencesRepository.updateThemeMode(mode)
+                            userPreferencesRepository
+                                .updateThemeMode(mode)
                         }
                     },
-                    useDynamicColor = preferences.useDynamicColor,
                     onDynamicColorChange = { enabled ->
                         coroutineScope.launch {
-                            userPreferencesRepository.updateDynamicColor(enabled)
+                            userPreferencesRepository
+                                .updateDynamicColor(enabled)
+                        }
+                    },
+                    onNotificationsEnabledChange = { enabled ->
+                        coroutineScope.launch {
+                            userPreferencesRepository
+                                .updateNotificationsEnabled(enabled)
+                        }
+                    },
+                    onReminderTimeChange = { time ->
+                        coroutineScope.launch {
+                            userPreferencesRepository
+                                .updateReminderTime(time)
+                        }
+                    },
+                    onLanguageChange = { language ->
+                        coroutineScope.launch {
+                            userPreferencesRepository
+                                .updateLanguage(language)
+                        }
+                    },
+                    onTemperatureUnitChange = { unit ->
+                        coroutineScope.launch {
+                            userPreferencesRepository
+                                .updateTemperatureUnit(unit)
                         }
                     },
                 )

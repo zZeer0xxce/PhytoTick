@@ -1,4 +1,3 @@
-
 package com.phytotick.mobile.data.preferences.datastore
 
 import androidx.datastore.core.DataStore
@@ -32,6 +31,7 @@ class UserPreferencesRepositoryImpl
                         throw exception
                     }
                 }.map { preferences ->
+
                     val themeMode =
                         preferences[THEME_MODE_KEY]
                             ?.let { value ->
@@ -44,6 +44,14 @@ class UserPreferencesRepositoryImpl
                         themeMode = themeMode,
                         useDynamicColor =
                             preferences[DYNAMIC_COLOR_KEY] ?: false,
+                        notificationsEnabled =
+                            preferences[NOTIFICATIONS_ENABLED_KEY] ?: true,
+                        reminderTime =
+                            preferences[REMINDER_TIME_KEY] ?: "09:00",
+                        language =
+                            preferences[LANGUAGE_KEY] ?: "Русский",
+                        temperatureUnit =
+                            preferences[TEMPERATURE_UNIT_KEY] ?: "°C",
                     )
                 }
 
@@ -59,8 +67,47 @@ class UserPreferencesRepositoryImpl
             }
         }
 
+        override suspend fun updateNotificationsEnabled(enabled: Boolean) {
+            dataStore.edit { preferences ->
+                preferences[NOTIFICATIONS_ENABLED_KEY] = enabled
+            }
+        }
+
+        override suspend fun updateReminderTime(time: String) {
+            dataStore.edit { preferences ->
+                preferences[REMINDER_TIME_KEY] = time
+            }
+        }
+
+        override suspend fun updateLanguage(language: String) {
+            dataStore.edit { preferences ->
+                preferences[LANGUAGE_KEY] = language
+            }
+        }
+
+        override suspend fun updateTemperatureUnit(unit: String) {
+            dataStore.edit { preferences ->
+                preferences[TEMPERATURE_UNIT_KEY] = unit
+            }
+        }
+
         private companion object {
-            val THEME_MODE_KEY = stringPreferencesKey("theme_mode")
-            val DYNAMIC_COLOR_KEY = booleanPreferencesKey("dynamic_color")
+            val THEME_MODE_KEY =
+                stringPreferencesKey("theme_mode")
+
+            val DYNAMIC_COLOR_KEY =
+                booleanPreferencesKey("dynamic_color")
+
+            val NOTIFICATIONS_ENABLED_KEY =
+                booleanPreferencesKey("notifications_enabled")
+
+            val REMINDER_TIME_KEY =
+                stringPreferencesKey("reminder_time")
+
+            val LANGUAGE_KEY =
+                stringPreferencesKey("language")
+
+            val TEMPERATURE_UNIT_KEY =
+                stringPreferencesKey("temperature_unit")
         }
     }

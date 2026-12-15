@@ -6,6 +6,12 @@ interface AuthRepository {
         password: String,
     )
 
+    suspend fun register(
+        name: String,
+        email: String,
+        password: String,
+    )
+
     fun isSignedIn(): Boolean
 
     fun signOut()

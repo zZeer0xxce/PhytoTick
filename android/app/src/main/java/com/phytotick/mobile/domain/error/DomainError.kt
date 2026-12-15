@@ -19,6 +19,10 @@ sealed class DomainError {
 
     data object InvalidCredentials : DomainError()
 
+    data object InvalidRegistration : DomainError()
+
+    data object RegistrationFailed : DomainError()
+
     data object AuthenticationFailed : DomainError()
 
     data class NetworkFailure(
