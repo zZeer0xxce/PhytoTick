@@ -1,13 +1,21 @@
 package com.phytotick.mobile.ui.camera
 
+import android.Manifest
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
 import android.net.Uri
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.camera.core.CameraSelector
+import androidx.camera.view.CameraController
+import androidx.camera.view.LifecycleCameraController
+import androidx.camera.view.PreviewView
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,7 +25,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -26,6 +33,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -33,27 +41,34 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.phytotick.mobile.ui.components.PlantIllustration
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.phytotick.mobile.data.hardware.CameraXGateway
+import com.phytotick.mobile.domain.usecase.camera.CapturePhotoUseCase
 import com.phytotick.mobile.ui.theme.LocalPhytoColors
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.io.FileOutputStream
 
 @Composable
 fun CameraScreen(
@@ -62,62 +77,140 @@ fun CameraScreen(
 ) {
     val colors = LocalPhytoColors.current
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
 
-    var showTips by rememberSaveable { mutableStateOf(false) }
-    var isProcessing by rememberSaveable { mutableStateOf(false) }
-    var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
+    var permissionGranted by remember {
+        mutableStateOf(context.hasCameraPermission())
+    }
 
-    val cameraLauncher =
+    var permissionRequested by rememberSaveable {
+        mutableStateOf(false)
+    }
+
+    var showRationale by rememberSaveable {
+        mutableStateOf(false)
+    }
+
+    var showTips by rememberSaveable {
+        mutableStateOf(false)
+    }
+
+    var isProcessing by remember {
+        mutableStateOf(false)
+    }
+
+    var cameraReady by remember {
+        mutableStateOf(false)
+    }
+
+    var errorMessage by remember {
+        mutableStateOf<String?>(null)
+    }
+
+    val hasCamera =
+        remember(context) {
+            context.packageManager.hasSystemFeature(
+                PackageManager.FEATURE_CAMERA_ANY,
+            )
+        }
+
+    val controller =
+        remember(context) {
+            LifecycleCameraController(context).apply {
+                cameraSelector = CameraSelector.DEFAULT_BACK_CAMERA
+                setEnabledUseCases(CameraController.IMAGE_CAPTURE)
+            }
+        }
+
+    val capturePhotoUseCase =
+        remember(context, controller) {
+            CapturePhotoUseCase(
+                CameraXGateway(
+                    context = context,
+                    controller = controller,
+                ),
+            )
+        }
+
+    val permissionLauncher =
         rememberLauncherForActivityResult(
-            contract = ActivityResultContracts.TakePicturePreview(),
-        ) { bitmap ->
-            if (bitmap == null) {
-                errorMessage = null
-            } else {
-                scope.launch {
-                    isProcessing = true
-                    errorMessage = null
+            contract = ActivityResultContracts.RequestPermission(),
+        ) { granted ->
+            permissionGranted = granted
+            permissionRequested = true
+            errorMessage = null
 
-                    val path = saveBitmap(context, bitmap)
-
-                    isProcessing = false
-
-                    if (path != null) {
-                        onPhotoSelected(path)
-                    } else {
-                        errorMessage = "Не удалось сохранить фотографию."
-                    }
-                }
+            if (!granted) {
+                errorMessage = "Доступ к камере не предоставлен."
             }
         }
 
     val galleryLauncher =
         rememberLauncherForActivityResult(
             contract = ActivityResultContracts.GetContent(),
-        ) { uri: Uri? ->
+        ) { uri ->
             if (uri != null) {
                 scope.launch {
                     isProcessing = true
                     errorMessage = null
 
-                    val bitmap = loadBitmap(context, uri)
-                    val path =
-                        bitmap?.let {
-                            saveBitmap(context, it)
-                        }
-
-                    isProcessing = false
-
-                    if (path != null) {
+                    try {
+                        val path = saveGalleryPhoto(context, uri)
                         onPhotoSelected(path)
-                    } else {
-                        errorMessage =
-                            "Не удалось открыть выбранное изображение."
+                    } catch (exception: CancellationException) {
+                        throw exception
+                    } catch (_: Exception) {
+                        errorMessage = "Не удалось открыть фотографию."
+                    } finally {
+                        isProcessing = false
                     }
                 }
             }
         }
+
+    DisposableEffect(lifecycleOwner, context) {
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) {
+                    permissionGranted = context.hasCameraPermission()
+                }
+            }
+
+        lifecycleOwner.lifecycle.addObserver(observer)
+
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+
+    DisposableEffect(
+        lifecycleOwner,
+        controller,
+        permissionGranted,
+        hasCamera,
+    ) {
+        cameraReady = false
+
+        if (permissionGranted && hasCamera) {
+            try {
+                controller.bindToLifecycle(lifecycleOwner)
+                cameraReady = true
+            } catch (_: Exception) {
+                errorMessage = "Не удалось запустить камеру."
+            }
+        }
+
+        onDispose {
+            controller.unbind()
+            cameraReady = false
+        }
+    }
+
+    val permissionPermanentlyDenied =
+        permissionRequested &&
+            !permissionGranted &&
+            !context.shouldShowCameraRationale()
 
     Column(
         modifier =
@@ -130,38 +223,114 @@ fun CameraScreen(
                 Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .background(colors.hero),
+                    .background(Color.Black),
             contentAlignment = Alignment.Center,
         ) {
-            PlantIllustration(
-                modifier = Modifier.size(280.dp),
-            )
+            if (permissionGranted && hasCamera && cameraReady) {
+                AndroidView(
+                    factory = { viewContext ->
+                        PreviewView(viewContext).apply {
+                            implementationMode =
+                                PreviewView.ImplementationMode.COMPATIBLE
 
-            CameraFrame(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .height(340.dp)
-                        .padding(horizontal = 34.dp),
-            )
+                            scaleType = PreviewView.ScaleType.FILL_CENTER
+
+                            this.controller = controller
+                        }
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                )
+
+                CameraFrame(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .height(320.dp)
+                            .padding(horizontal = 32.dp),
+                )
+            } else {
+                Column(
+                    modifier = Modifier.padding(28.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.CameraAlt,
+                        contentDescription = null,
+                        modifier = Modifier.size(64.dp),
+                        tint = Color.White,
+                    )
+
+                    Text(
+                        text =
+                            when {
+                                !hasCamera ->
+                                    "На устройстве нет камеры"
+
+                                !permissionGranted ->
+                                    "Необходим доступ к камере"
+
+                                else ->
+                                    "Камера недоступна"
+                            },
+                        style = MaterialTheme.typography.titleLarge,
+                        color = Color.White,
+                        textAlign = TextAlign.Center,
+                    )
+
+                    Text(
+                        text =
+                            "Камера нужна, чтобы фотографировать растения " +
+                                "для последующей идентификации.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color.White.copy(alpha = 0.8f),
+                        textAlign = TextAlign.Center,
+                    )
+
+                    if (hasCamera && !permissionGranted) {
+                        Button(
+                            onClick = {
+                                if (permissionPermanentlyDenied) {
+                                    openApplicationSettings(context)
+                                } else if (
+                                    context.shouldShowCameraRationale()
+                                ) {
+                                    showRationale = true
+                                } else {
+                                    permissionLauncher.launch(
+                                        Manifest.permission.CAMERA,
+                                    )
+                                }
+                            },
+                        ) {
+                            Text(
+                                if (permissionPermanentlyDenied) {
+                                    "Открыть настройки"
+                                } else {
+                                    "Разрешить доступ"
+                                },
+                            )
+                        }
+                    }
+                }
+            }
 
             Row(
                 modifier =
                     Modifier
                         .align(Alignment.TopCenter)
                         .fillMaxWidth()
-                        .statusBarsPadding()
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                        .padding(12.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                CameraRoundButton(
+                CameraControlButton(
                     onClick = onBack,
-                    contentDescription = "Закрыть камеру",
                 ) {
                     Icon(
-                        Icons.Filled.Close,
-                        contentDescription = null,
+                        imageVector = Icons.Filled.Close,
+                        contentDescription = "Закрыть камеру",
+                        tint = Color.White,
                     )
                 }
 
@@ -169,16 +338,18 @@ fun CameraScreen(
                     text = "Определить растение",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = colors.text,
+                    color = Color.White,
                 )
 
-                CameraRoundButton(
-                    onClick = { showTips = true },
-                    contentDescription = "Советы по съёмке",
+                CameraControlButton(
+                    onClick = {
+                        showTips = true
+                    },
                 ) {
                     Icon(
-                        Icons.Filled.Lightbulb,
-                        contentDescription = null,
+                        imageVector = Icons.Filled.Lightbulb,
+                        contentDescription = "Советы по съёмке",
+                        tint = Color.White,
                     )
                 }
             }
@@ -194,12 +365,9 @@ fun CameraScreen(
                             topEnd = 28.dp,
                         ),
                     ).background(colors.surface2)
-                    .padding(
-                        horizontal = 20.dp,
-                        vertical = 18.dp,
-                    ),
+                    .padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(
                 text = "Наведите камеру на растение",
@@ -212,6 +380,7 @@ fun CameraScreen(
                 text = "Старайтесь захватить листья целиком и избегайте резких теней.",
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.textSecondary,
+                textAlign = TextAlign.Center,
             )
 
             errorMessage?.let { message ->
@@ -219,52 +388,72 @@ fun CameraScreen(
                     text = message,
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.danger,
+                    textAlign = TextAlign.Center,
                 )
             }
 
             Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(top = 4.dp),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                CameraAction(
-                    label = "Галерея",
-                    icon = {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    IconButton(
+                        onClick = {
+                            galleryLauncher.launch("image/*")
+                        },
+                        enabled = !isProcessing,
+                    ) {
                         Icon(
                             imageVector = Icons.Filled.PhotoLibrary,
-                            contentDescription = null,
+                            contentDescription = "Открыть галерею",
+                            tint = colors.text,
                         )
-                    },
+                    }
+
+                    Text(
+                        text = "Галерея",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.text,
+                    )
+                }
+
+                IconButton(
                     onClick = {
-                        runCatching {
-                            galleryLauncher.launch("image/*")
-                        }.onFailure {
-                            errorMessage = "Не удалось открыть галерею."
+                        scope.launch {
+                            isProcessing = true
+                            errorMessage = null
+
+                            try {
+                                capturePhotoUseCase()
+                                    .onSuccess { path ->
+                                        onPhotoSelected(path)
+                                    }.onFailure {
+                                        errorMessage = "Не удалось сделать фотографию."
+                                    }
+                            } finally {
+                                isProcessing = false
+                            }
                         }
                     },
-                    enabled = !isProcessing,
-                )
-
-                Box(
+                    enabled =
+                        permissionGranted &&
+                            hasCamera &&
+                            cameraReady &&
+                            !isProcessing,
                     modifier =
                         Modifier
-                            .size(68.dp)
+                            .size(72.dp)
                             .clip(CircleShape)
-                            .background(colors.primary)
-                            .clickable(enabled = !isProcessing) {
-                                errorMessage = null
-
-                                runCatching {
-                                    cameraLauncher.launch(null)
-                                }.onFailure {
-                                    errorMessage =
-                                        "Не удалось открыть камеру на этом устройстве."
-                                }
-                            },
-                    contentAlignment = Alignment.Center,
+                            .background(
+                                if (permissionGranted && cameraReady) {
+                                    colors.primary
+                                } else {
+                                    colors.outline
+                                },
+                            ),
                 ) {
                     if (isProcessing) {
                         CircularProgressIndicator(
@@ -276,25 +465,74 @@ fun CameraScreen(
                         Icon(
                             imageVector = Icons.Filled.CameraAlt,
                             contentDescription = "Сделать фото",
-                            tint = colors.onPrimary,
                             modifier = Modifier.size(30.dp),
+                            tint = colors.onPrimary,
                         )
                     }
                 }
 
-                CameraAction(
-                    label = "Советы",
-                    icon = {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    IconButton(
+                        onClick = {
+                            showTips = true
+                        },
+                    ) {
                         Icon(
                             imageVector = Icons.Filled.Lightbulb,
-                            contentDescription = null,
+                            contentDescription = "Советы по съёмке",
+                            tint = colors.text,
                         )
-                    },
-                    onClick = { showTips = true },
-                    enabled = !isProcessing,
-                )
+                    }
+
+                    Text(
+                        text = "Советы",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.text,
+                    )
+                }
             }
         }
+    }
+
+    if (showRationale) {
+        AlertDialog(
+            onDismissRequest = {
+                showRationale = false
+            },
+            title = {
+                Text("Зачем нужен доступ к камере?")
+            },
+            text = {
+                Text(
+                    "PhytoTick использует камеру для фотографирования растений. " +
+                        "Без разрешения вы сможете выбрать готовую фотографию из галереи.",
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showRationale = false
+
+                        permissionLauncher.launch(
+                            Manifest.permission.CAMERA,
+                        )
+                    },
+                ) {
+                    Text("Разрешить")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showRationale = false
+                    },
+                ) {
+                    Text("Не сейчас")
+                }
+            },
+        )
     }
 
     if (showTips) {
@@ -309,15 +547,17 @@ fun CameraScreen(
                 Column(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Text("• Снимайте растение целиком или крупный план листьев.")
-                    Text("• Выберите естественное освещение без сильных бликов.")
-                    Text("• Не закрывайте листья руками и другими предметами.")
-                    Text("• По возможности используйте однотонный фон.")
+                    Text("• Используйте естественное освещение.")
+                    Text("• Старайтесь захватить листья целиком.")
+                    Text("• Избегайте бликов и резких теней.")
+                    Text("• Держите камеру неподвижно.")
                 }
             },
             confirmButton = {
                 TextButton(
-                    onClick = { showTips = false },
+                    onClick = {
+                        showTips = false
+                    },
                 ) {
                     Text("Понятно")
                 }
@@ -327,246 +567,144 @@ fun CameraScreen(
 }
 
 @Composable
-private fun CameraRoundButton(
+private fun CameraControlButton(
     onClick: () -> Unit,
-    contentDescription: String,
     content: @Composable () -> Unit,
 ) {
-    val colors = LocalPhytoColors.current
-
     IconButton(
         onClick = onClick,
         modifier =
             Modifier
-                .size(42.dp)
+                .size(44.dp)
                 .clip(CircleShape)
-                .background(colors.surface.copy(alpha = 0.85f))
-                .semantics {
-                    this.contentDescription = contentDescription
-                },
+                .background(Color.Black.copy(alpha = 0.55f)),
     ) {
         content()
     }
 }
 
 @Composable
-private fun CameraAction(
-    label: String,
-    icon: @Composable () -> Unit,
-    onClick: () -> Unit,
-    enabled: Boolean,
-) {
-    val colors = LocalPhytoColors.current
-
-    Column(
-        modifier =
-            Modifier
-                .clip(RoundedCornerShape(16.dp))
-                .clickable(
-                    enabled = enabled,
-                    onClick = onClick,
-                ).padding(
-                    horizontal = 10.dp,
-                    vertical = 6.dp,
-                ),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Box(
-            modifier = Modifier.size(30.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            icon()
-        }
-
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color =
-                if (enabled) {
-                    colors.text
-                } else {
-                    colors.textSecondary
-                },
-        )
-    }
-}
-
-@Composable
 private fun CameraFrame(modifier: Modifier = Modifier) {
-    androidx.compose.foundation.Canvas(
-        modifier = modifier,
-    ) {
-        val lineLength = 42.dp.toPx()
-        val stroke = 4.dp.toPx()
-        val inset = 2.dp.toPx()
+    Canvas(modifier = modifier) {
+        val length = 36.dp.toPx()
+        val stroke = 3.dp.toPx()
+        val color = Color.White.copy(alpha = 0.9f)
 
-        val right = size.width - inset
-        val bottom = size.height - inset
+        val left = stroke
+        val top = stroke
+        val right = size.width - stroke
+        val bottom = size.height - stroke
 
-        val cornerColor = Color.White.copy(alpha = 0.9f)
+        val corners =
+            listOf(
+                Triple(
+                    Offset(left, top),
+                    Offset(left + length, top),
+                    Offset(left, top + length),
+                ),
+                Triple(
+                    Offset(right, top),
+                    Offset(right - length, top),
+                    Offset(right, top + length),
+                ),
+                Triple(
+                    Offset(left, bottom),
+                    Offset(left + length, bottom),
+                    Offset(left, bottom - length),
+                ),
+                Triple(
+                    Offset(right, bottom),
+                    Offset(right - length, bottom),
+                    Offset(right, bottom - length),
+                ),
+            )
 
-        drawLine(
-            cornerColor,
-            androidx.compose.ui.geometry
-                .Offset(inset, inset),
-            androidx.compose.ui.geometry.Offset(
-                inset + lineLength,
-                inset,
-            ),
-            stroke,
-        )
+        corners.forEach { (corner, horizontal, vertical) ->
+            drawLine(
+                color = color,
+                start = corner,
+                end = horizontal,
+                strokeWidth = stroke,
+            )
 
-        drawLine(
-            cornerColor,
-            androidx.compose.ui.geometry
-                .Offset(inset, inset),
-            androidx.compose.ui.geometry.Offset(
-                inset,
-                inset + lineLength,
-            ),
-            stroke,
-        )
-
-        drawLine(
-            cornerColor,
-            androidx.compose.ui.geometry.Offset(
-                right - lineLength,
-                inset,
-            ),
-            androidx.compose.ui.geometry
-                .Offset(right, inset),
-            stroke,
-        )
-
-        drawLine(
-            cornerColor,
-            androidx.compose.ui.geometry
-                .Offset(right, inset),
-            androidx.compose.ui.geometry.Offset(
-                right,
-                inset + lineLength,
-            ),
-            stroke,
-        )
-
-        drawLine(
-            cornerColor,
-            androidx.compose.ui.geometry.Offset(
-                inset,
-                bottom - lineLength,
-            ),
-            androidx.compose.ui.geometry
-                .Offset(inset, bottom),
-            stroke,
-        )
-
-        drawLine(
-            cornerColor,
-            androidx.compose.ui.geometry
-                .Offset(inset, bottom),
-            androidx.compose.ui.geometry.Offset(
-                inset + lineLength,
-                bottom,
-            ),
-            stroke,
-        )
-
-        drawLine(
-            cornerColor,
-            androidx.compose.ui.geometry.Offset(
-                right - lineLength,
-                bottom,
-            ),
-            androidx.compose.ui.geometry
-                .Offset(right, bottom),
-            stroke,
-        )
-
-        drawLine(
-            cornerColor,
-            androidx.compose.ui.geometry.Offset(
-                right,
-                bottom - lineLength,
-            ),
-            androidx.compose.ui.geometry
-                .Offset(right, bottom),
-            stroke,
-        )
+            drawLine(
+                color = color,
+                start = corner,
+                end = vertical,
+                strokeWidth = stroke,
+            )
+        }
     }
 }
 
-private suspend fun saveBitmap(
-    context: Context,
-    bitmap: Bitmap,
-): String? =
-    withContext(Dispatchers.IO) {
-        runCatching {
-            val file =
-                File(
-                    context.cacheDir,
-                    "phytotick_${System.currentTimeMillis()}.jpg",
-                )
+private fun openApplicationSettings(context: Context) {
+    val intent =
+        Intent(
+            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            Uri.fromParts(
+                "package",
+                context.packageName,
+                null,
+            ),
+        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
-            FileOutputStream(file).use { output ->
-                bitmap.compress(
-                    Bitmap.CompressFormat.JPEG,
-                    90,
-                    output,
+    context.startActivity(intent)
+}
+
+private suspend fun saveGalleryPhoto(
+    context: Context,
+    uri: Uri,
+): String =
+    withContext(Dispatchers.IO) {
+        val source =
+            ImageDecoder.createSource(
+                context.contentResolver,
+                uri,
+            )
+
+        val bitmap =
+            ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+                decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+
+                val largestSide =
+                    maxOf(
+                        info.size.width,
+                        info.size.height,
+                    )
+
+                if (largestSide > 2000) {
+                    val scale = 2000f / largestSide
+
+                    decoder.setTargetSize(
+                        (info.size.width * scale).toInt().coerceAtLeast(1),
+                        (info.size.height * scale).toInt().coerceAtLeast(1),
+                    )
+                }
+            }
+
+        val file =
+            File.createTempFile(
+                "phytotick_gallery_",
+                ".jpg",
+                context.cacheDir,
+            )
+
+        try {
+            file.outputStream().use { output ->
+                check(
+                    bitmap.compress(
+                        Bitmap.CompressFormat.JPEG,
+                        90,
+                        output,
+                    ),
                 )
             }
 
             file.absolutePath
-        }.getOrNull()
-    }
-
-private suspend fun loadBitmap(
-    context: Context,
-    uri: Uri,
-): Bitmap? =
-    withContext(Dispatchers.IO) {
-        runCatching {
-            val bounds =
-                BitmapFactory.Options().apply {
-                    inJustDecodeBounds = true
-                }
-
-            context.contentResolver
-                .openInputStream(uri)
-                ?.use { input ->
-                    BitmapFactory.decodeStream(
-                        input,
-                        null,
-                        bounds,
-                    )
-                }
-
-            val largestSide =
-                maxOf(
-                    bounds.outWidth,
-                    bounds.outHeight,
-                )
-
-            val sampleSize =
-                if (largestSide > 2000) {
-                    (largestSide / 2000).coerceAtLeast(1)
-                } else {
-                    1
-                }
-
-            val options =
-                BitmapFactory.Options().apply {
-                    inSampleSize = sampleSize
-                }
-
-            context.contentResolver
-                .openInputStream(uri)
-                ?.use { input ->
-                    BitmapFactory.decodeStream(
-                        input,
-                        null,
-                        options,
-                    )
-                }
-        }.getOrNull()
+        } catch (exception: Exception) {
+            file.delete()
+            throw exception
+        } finally {
+            bitmap.recycle()
+        }
     }
