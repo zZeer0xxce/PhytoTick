@@ -28,3 +28,12 @@ internal fun Context.shouldShowCameraRationale(): Boolean =
             Manifest.permission.CAMERA,
         )
     } ?: false
+
+internal fun shouldOpenCameraSettings(
+    permissionRequested: Boolean,
+    permissionGranted: Boolean,
+    shouldShowRationale: Boolean,
+): Boolean =
+    permissionRequested &&
+        !permissionGranted &&
+        !shouldShowRationale

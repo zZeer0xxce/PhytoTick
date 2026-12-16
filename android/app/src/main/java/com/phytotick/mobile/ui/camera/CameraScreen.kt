@@ -169,11 +169,26 @@ fun CameraScreen(
             }
         }
 
-    DisposableEffect(lifecycleOwner, context) {
+    DisposableEffect(lifecycleOwner, context, hasCamera) {
         val observer =
             LifecycleEventObserver { _, event ->
-                if (event == Lifecycle.Event.ON_RESUME) {
-                    permissionGranted = context.hasCameraPermission()
+                when (event) {
+                    Lifecycle.Event.ON_RESUME -> {
+                        val granted = context.hasCameraPermission()
+
+                        permissionGranted = granted
+                        cameraReady = granted && hasCamera
+
+                        if (!granted) {
+                            errorMessage = "Доступ к камере не предоставлен."
+                        }
+                    }
+
+                    Lifecycle.Event.ON_STOP -> {
+                        cameraReady = false
+                    }
+
+                    else -> Unit
                 }
             }
 
@@ -208,9 +223,11 @@ fun CameraScreen(
     }
 
     val permissionPermanentlyDenied =
-        permissionRequested &&
-            !permissionGranted &&
-            !context.shouldShowCameraRationale()
+        shouldOpenCameraSettings(
+            permissionRequested = permissionRequested,
+            permissionGranted = permissionGranted,
+            shouldShowRationale = context.shouldShowCameraRationale(),
+        )
 
     Column(
         modifier =
