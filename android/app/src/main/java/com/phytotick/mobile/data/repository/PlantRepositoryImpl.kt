@@ -17,6 +17,8 @@ import com.phytotick.mobile.domain.error.DomainException
 import com.phytotick.mobile.domain.error.NetworkFailureReason
 import com.phytotick.mobile.domain.model.Plant
 import com.phytotick.mobile.domain.repository.PlantRepository
+import java.io.File
+import java.io.IOException
 import javax.inject.Inject
 import com.phytotick.mobile.data.local.mapper.toDomain as toLocalDomain
 import com.phytotick.mobile.data.mapper.toDomain as toRemoteDomain
@@ -31,6 +33,8 @@ class PlantRepositoryImpl
         private val careRecordDao: CareRecordDao,
         private val careScheduleDao: CareScheduleDao,
         private val database: PhytoDatabase,
+        @dagger.hilt.android.qualifiers.ApplicationContext
+        private val context: android.content.Context,
     ) : PlantRepository {
         override suspend fun getPlants(): List<Plant> {
             val ownerUid = firebaseTokenProvider.requireCurrentUserId()
@@ -41,12 +45,36 @@ class PlantRepositoryImpl
                         api.getPlants().items.map { it.toRemoteDomain() }
                     }
 
+                val cachedPlants =
+                    plantDao
+                        .getAll(ownerUid)
+                        .associateBy { it.id }
+
+                val mergedPlants =
+                    plants.map { remotePlant ->
+                        val cached = cachedPlants[remotePlant.id]
+
+                        remotePlant.copy(
+                            speciesId =
+                                remotePlant.speciesId
+                                    ?: cached?.speciesId,
+                            photoKey =
+                                remotePlant.photoKey
+                                    ?: cached?.photoKey,
+                        )
+                    }
+
                 plantDao.replaceAll(
                     ownerUid = ownerUid,
-                    plants = plants.map { it.toEntity(ownerUid) },
+                    plants =
+                        mergedPlants.map {
+                            it.toEntity(ownerUid)
+                        },
                 )
 
-                plantDao.getAll(ownerUid).map { it.toLocalDomain() }
+                plantDao.getAll(ownerUid).map {
+                    it.toLocalDomain()
+                }
             } catch (exception: DomainException) {
                 if (!exception.canUseCachedData()) {
                     throw exception
@@ -66,12 +94,28 @@ class PlantRepositoryImpl
             val ownerUid = firebaseTokenProvider.requireCurrentUserId()
 
             return try {
-                val plant =
+                val remotePlant =
                     errorHandler.execute {
                         api.getPlant(plantId).toRemoteDomain()
                     }
 
-                plantDao.insert(plant.toEntity(ownerUid))
+                val cached =
+                    plantDao.getById(
+                        plantId = plantId,
+                        ownerUid = ownerUid,
+                    )
+
+                val mergedPlant =
+                    remotePlant.copy(
+                        speciesId =
+                            remotePlant.speciesId
+                                ?: cached?.speciesId,
+                        photoKey =
+                            remotePlant.photoKey
+                                ?: cached?.photoKey,
+                    )
+
+                plantDao.insert(mergedPlant.toEntity(ownerUid))
 
                 plantDao.getById(plantId, ownerUid)?.toLocalDomain()
             } catch (exception: DomainException) {
@@ -87,7 +131,9 @@ class PlantRepositoryImpl
                     throw exception
                 }
 
-                plantDao.getById(plantId, ownerUid)?.toLocalDomain()
+                plantDao
+                    .getById(plantId, ownerUid)
+                    ?.toLocalDomain()
                     ?: throw exception
             }
         }
@@ -95,10 +141,12 @@ class PlantRepositoryImpl
         override suspend fun addPlant(
             name: String,
             notes: String?,
+            speciesId: String?,
+            photoPath: String?,
         ): Plant {
             val ownerUid = firebaseTokenProvider.requireCurrentUserId()
 
-            val plant =
+            val remotePlant =
                 errorHandler.execute {
                     api
                         .addPlant(
@@ -109,9 +157,62 @@ class PlantRepositoryImpl
                         ).toRemoteDomain()
                 }
 
-            plantDao.insert(plant.toEntity(ownerUid))
+            var savedPhotoPath: String? = null
 
-            return plant
+            try {
+                if (photoPath != null) {
+                    val source = File(photoPath)
+
+                    if (!source.exists() || !source.isFile) {
+                        throw IOException("Plant photo not found")
+                    }
+
+                    val directory =
+                        File(
+                            context.filesDir,
+                            "plant_photos",
+                        )
+
+                    if (!directory.exists() && !directory.mkdirs()) {
+                        throw IOException(
+                            "Cannot create plant photo directory",
+                        )
+                    }
+
+                    val extension =
+                        source.extension
+                            .takeIf { it.isNotBlank() }
+                            ?: "jpg"
+
+                    val destination =
+                        File(
+                            directory,
+                            "${remotePlant.id}.$extension",
+                        )
+
+                    source.copyTo(
+                        target = destination,
+                        overwrite = true,
+                    )
+
+                    savedPhotoPath = destination.absolutePath
+                }
+
+                val savedPlant =
+                    remotePlant.copy(
+                        speciesId = speciesId,
+                        photoKey = savedPhotoPath,
+                    )
+
+                plantDao.insert(savedPlant.toEntity(ownerUid))
+
+                return savedPlant
+            } catch (exception: Exception) {
+                savedPhotoPath?.let {
+                    File(it).delete()
+                }
+                throw exception
+            }
         }
 
         override suspend fun updatePlant(
@@ -121,7 +222,7 @@ class PlantRepositoryImpl
         ): Plant {
             val ownerUid = firebaseTokenProvider.requireCurrentUserId()
 
-            val plant =
+            val remotePlant =
                 errorHandler.execute {
                     api
                         .updatePlant(
@@ -134,9 +235,21 @@ class PlantRepositoryImpl
                         ).toRemoteDomain()
                 }
 
-            plantDao.insert(plant.toEntity(ownerUid))
+            val cached = plantDao.getById(plantId, ownerUid)
 
-            return plant
+            val mergedPlant =
+                remotePlant.copy(
+                    speciesId =
+                        remotePlant.speciesId
+                            ?: cached?.speciesId,
+                    photoKey =
+                        remotePlant.photoKey
+                            ?: cached?.photoKey,
+                )
+
+            plantDao.insert(mergedPlant.toEntity(ownerUid))
+
+            return mergedPlant
         }
 
         override suspend fun deletePlant(plantId: String) {
@@ -146,7 +259,13 @@ class PlantRepositoryImpl
                 api.deletePlant(plantId)
             }
 
+            val cached = plantDao.getById(plantId, ownerUid)
+
             deleteCachedPlant(plantId, ownerUid)
+
+            cached?.photoKey?.let { path ->
+                File(path).delete()
+            }
         }
 
         private suspend fun deleteCachedPlant(

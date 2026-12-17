@@ -28,18 +28,21 @@ class FakePlantRepository : PlantRepository {
     override suspend fun addPlant(
         name: String,
         notes: String?,
+        speciesId: String?,
+        photoPath: String?,
     ): Plant {
         val plant =
             Plant(
                 id = "plant-${plants.size + 1}",
-                speciesId = null,
+                speciesId = speciesId,
                 name = name,
                 notes = notes,
-                photoKey = null,
+                photoKey = photoPath,
                 addedAt = testTime,
                 updatedAt = testTime,
                 version = 1,
             )
+
         plants[plant.id] = plant
         return plant
     }
@@ -59,7 +62,9 @@ class FakePlantRepository : PlantRepository {
                 notes = notes,
                 updatedAt = testTime,
                 version = existing.version + 1,
-            ).also { plants[plantId] = it }
+            ).also {
+                plants[plantId] = it
+            }
     }
 
     override suspend fun deletePlant(plantId: String) {
@@ -93,6 +98,7 @@ class FakeCareRecordRepository : CareRecordRepository {
                 updatedAt = testTime,
                 version = 1,
             )
+
         records[record.id] = record
         return record
     }
@@ -114,7 +120,9 @@ class FakeCareRecordRepository : CareRecordRepository {
                 note = note,
                 updatedAt = testTime,
                 version = existing.version + 1,
-            ).also { records[careRecordId] = it }
+            ).also {
+                records[careRecordId] = it
+            }
     }
 
     override suspend fun deleteCareRecord(careRecordId: String) {
@@ -163,7 +171,9 @@ class FakeCareScheduleRepository : CareScheduleRepository {
                 enabled = false,
                 updatedAt = testTime,
                 version = existing.version + 1,
-            ).also { schedules[plantId] = it }
+            ).also {
+                schedules[plantId] = it
+            }
     }
 }
 
@@ -185,6 +195,7 @@ class FakeUserRepository : UserRepository {
                 displayName = displayName,
                 updatedAt = testTime,
             )
+
         return profile
     }
 }

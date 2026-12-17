@@ -1,3 +1,4 @@
+
 package com.phytotick.mobile.domain.usecase.plant
 
 import com.phytotick.mobile.domain.error.DomainError
@@ -16,6 +17,8 @@ class AddPlantUseCase
         suspend operator fun invoke(
             name: String,
             notes: String? = null,
+            speciesId: String? = null,
+            photoPath: String? = null,
         ): DomainResult<Plant> {
             if (PlantNameValidator.validate(name) != null) {
                 return DomainResult.Failure(
@@ -30,6 +33,8 @@ class AddPlantUseCase
                         notes
                             ?.trim()
                             ?.takeIf { it.isNotEmpty() },
+                    speciesId = speciesId,
+                    photoPath = photoPath,
                 )
             }
         }

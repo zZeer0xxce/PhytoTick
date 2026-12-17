@@ -1,5 +1,8 @@
+
 package com.phytotick.mobile.ui.plants.details
 
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,9 +29,12 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.phytotick.mobile.domain.model.CareRecord
@@ -126,6 +132,17 @@ private fun PlantDetailsContent(
 ) {
     val colors = LocalPhytoColors.current
 
+    val plantPhoto =
+        remember(plant.photoKey) {
+            plant.photoKey
+                ?.takeIf { it.isNotBlank() }
+                ?.let { path ->
+                    runCatching {
+                        BitmapFactory.decodeFile(path)
+                    }.getOrNull()
+                }
+        }
+
     Column(
         modifier =
             Modifier
@@ -141,12 +158,21 @@ private fun PlantDetailsContent(
                     .background(colors.hero),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
-                imageVector = Icons.Filled.Eco,
-                contentDescription = "Растение",
-                modifier = Modifier.size(150.dp),
-                tint = colors.primaryStrong,
-            )
+            if (plantPhoto != null) {
+                Image(
+                    bitmap = plantPhoto.asImageBitmap(),
+                    contentDescription = "Фотография ${plant.name}",
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop,
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Filled.Eco,
+                    contentDescription = "Растение",
+                    modifier = Modifier.size(150.dp),
+                    tint = colors.primaryStrong,
+                )
+            }
 
             IconButton(
                 onClick = onBack,
@@ -221,13 +247,14 @@ private fun PlantDetailsContent(
                     text = "О растении",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
+                    color = colors.text,
                 )
 
                 Text(
                     text =
                         plant.notes
                             ?.takeIf { it.isNotBlank() }
-                            ?: "Заметки пока не добавлены.",
+                            ?: "Дополнительная информация пока недоступна.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.textSecondary,
                 )

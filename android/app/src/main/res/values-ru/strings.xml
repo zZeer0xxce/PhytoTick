@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PhytoTickMobile</string>
+
+    <string name="nav_plants">Растения</string>
+    <string name="nav_care">Уход</string>
+    <string name="nav_profile">Профиль</string>
+
+    <string name="common_back">Назад</string>
+    <string name="common_save">Сохранить</string>
+    <string name="common_cancel">Отмена</string>
+    <string name="common_delete">Удалить</string>
+    <string name="common_retry">Повторить</string>
+    <string name="common_loading">Загрузка…</string>
+    <string name="common_no_data">Нет данных</string>
+
+    <string name="plants_title">Мои растения</string>
+    <string name="plants_add">Добавить растение</string>
+    <string name="plants_identify">Распознать</string>
+
+    <string name="identification_loading">Определяем растение…</string>
+    <string name="identification_loading_description">Анализируем фотографию и загружаем рекомендации по уходу.</string>
+    <string name="identification_match">Совпадение %1$d%%</string>
+    <string name="identification_similar">Также похоже</string>
+    <string name="identification_recommended_care">Рекомендуемый уход</string>
+    <string name="identification_add_to_collection">Добавить в коллекцию</string>
+    <string name="identification_retake">Переснять фото</string>
+
+    <string name="care_watering">Полив</string>
+    <string name="care_light">Свет</string>
+    <string name="care_humidity">Влажность</string>
+    <string name="care_temperature">Температура</string>
+
+    <string name="settings_language">Язык</string>
+    <string name="settings_language_russian">Русский</string>
+    <string name="settings_language_english">Английский</string>
+
+    <string name="identification_photo">Фотография растения</string>
+    <string name="identification_error">Не удалось распознать растение</string>
+    <string name="identification_success">Растение распознано</string>
+    <string name="identification_no_species_info">Справочная информация об этом виде пока недоступна. Результат распознавания Pl@ntNet сохранён.</string>
+</resources>

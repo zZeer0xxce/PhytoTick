@@ -1,3 +1,4 @@
+
 package com.phytotick.mobile.ui.plants
 
 import androidx.lifecycle.ViewModel
@@ -23,7 +24,8 @@ class PlantsViewModel
         private val _uiState =
             MutableStateFlow<PlantsUiState>(PlantsUiState.Loading)
 
-        val uiState: StateFlow<PlantsUiState> = _uiState.asStateFlow()
+        val uiState: StateFlow<PlantsUiState> =
+            _uiState.asStateFlow()
 
         init {
             loadPlants()
@@ -52,17 +54,43 @@ class PlantsViewModel
             name: String,
             notes: String? = null,
         ) {
-            val currentState = _uiState.value
+            addPlantInternal(
+                name = name,
+                notes = notes,
+                onSuccess = {},
+            )
+        }
 
+        fun addIdentifiedPlant(
+            name: String,
+            speciesId: String?,
+            photoPath: String,
+            onSuccess: (Plant) -> Unit,
+        ) {
+            addPlantInternal(
+                name = name,
+                speciesId = speciesId,
+                photoPath = photoPath,
+                onSuccess = onSuccess,
+            )
+        }
+
+        private fun addPlantInternal(
+            name: String,
+            notes: String? = null,
+            speciesId: String? = null,
+            photoPath: String? = null,
+            onSuccess: (Plant) -> Unit,
+        ) {
             val currentPlants =
-                when (currentState) {
+                when (val state = _uiState.value) {
                     is PlantsUiState.Content -> {
-                        if (currentState.isAdding) return
-                        currentState.plants
+                        if (state.isAdding) return
+                        state.plants
                     }
 
                     is PlantsUiState.Empty -> {
-                        if (currentState.isAdding) return
+                        if (state.isAdding) return
                         emptyList()
                     }
 
@@ -84,7 +112,15 @@ class PlantsViewModel
                     isAdding = true,
                 )
 
-                when (val result = addPlantUseCase(name, notes)) {
+                when (
+                    val result =
+                        addPlantUseCase(
+                            name = name,
+                            notes = notes,
+                            speciesId = speciesId,
+                            photoPath = photoPath,
+                        )
+                ) {
                     is DomainResult.Success -> {
                         val newPlant = result.data
 
@@ -97,6 +133,8 @@ class PlantsViewModel
                             plants = updatedPlants,
                             message = "Растение «${newPlant.name}» успешно добавлено.",
                         )
+
+                        onSuccess(newPlant)
                     }
 
                     is DomainResult.Failure -> {

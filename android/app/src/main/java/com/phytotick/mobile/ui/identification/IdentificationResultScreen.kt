@@ -1,3 +1,4 @@
+
 package com.phytotick.mobile.ui.identification
 
 import android.graphics.BitmapFactory
@@ -19,8 +20,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Info
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -34,21 +36,21 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.phytotick.mobile.domain.model.identification.IdentificationCandidate
 import com.phytotick.mobile.ui.components.PhytoButton
 import com.phytotick.mobile.ui.components.PhytoButtonStyle
 import com.phytotick.mobile.ui.components.PhytoCard
 import com.phytotick.mobile.ui.components.PlantIllustration
 import com.phytotick.mobile.ui.theme.LocalPhytoColors
 
-private const val IDENTIFIED_PLANT_NAME =
-    "Эпипремнум золотистый"
-
 @Composable
 fun IdentificationResultScreen(
     photoPath: String,
+    uiState: IdentificationUiState,
     onBack: () -> Unit,
     onRetakePhoto: () -> Unit,
-    onAddToCollection: (String) -> Unit,
+    onRetry: () -> Unit,
+    onAddToCollection: (IdentificationCandidate, String) -> Unit,
 ) {
     val colors = LocalPhytoColors.current
 
@@ -59,25 +61,14 @@ fun IdentificationResultScreen(
                     BitmapFactory.Options().apply {
                         inJustDecodeBounds = true
                     }
-
-                BitmapFactory.decodeFile(
-                    photoPath,
-                    bounds,
-                )
-
-                val largestSide =
-                    maxOf(
-                        bounds.outWidth,
-                        bounds.outHeight,
-                    )
-
+                BitmapFactory.decodeFile(photoPath, bounds)
+                val largestSide = maxOf(bounds.outWidth, bounds.outHeight)
                 val sampleSize =
                     if (largestSide > 1800) {
                         (largestSide / 1800).coerceAtLeast(1)
                     } else {
                         1
                     }
-
                 BitmapFactory.decodeFile(
                     photoPath,
                     BitmapFactory.Options().apply {
@@ -100,7 +91,6 @@ fun IdentificationResultScreen(
                     .fillMaxWidth()
                     .height(300.dp)
                     .background(colors.hero),
-            contentAlignment = Alignment.Center,
         ) {
             if (photo != null) {
                 Image(
@@ -111,7 +101,10 @@ fun IdentificationResultScreen(
                 )
             } else {
                 PlantIllustration(
-                    modifier = Modifier.size(270.dp),
+                    modifier =
+                        Modifier
+                            .size(270.dp)
+                            .align(Alignment.Center),
                 )
             }
 
@@ -122,44 +115,28 @@ fun IdentificationResultScreen(
                         .align(Alignment.TopStart)
                         .padding(12.dp)
                         .clip(CircleShape)
-                        .background(
-                            colors.surface.copy(alpha = 0.88f),
-                        ),
+                        .background(colors.surface.copy(alpha = 0.88f)),
             ) {
                 Icon(
-                    imageVector = Icons.Filled.ArrowBack,
+                    Icons.Filled.ArrowBack,
                     contentDescription = "Назад",
                     tint = colors.text,
                 )
             }
 
-            Row(
+            IconButton(
+                onClick = onRetakePhoto,
                 modifier =
                     Modifier
-                        .align(Alignment.BottomStart)
-                        .padding(16.dp)
-                        .clip(RoundedCornerShape(50))
-                        .background(
-                            colors.surface.copy(alpha = 0.92f),
-                        ).padding(
-                            horizontal = 10.dp,
-                            vertical = 7.dp,
-                        ),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        .align(Alignment.TopEnd)
+                        .padding(12.dp)
+                        .clip(CircleShape)
+                        .background(colors.surface.copy(alpha = 0.88f)),
             ) {
                 Icon(
-                    imageVector = Icons.Filled.CheckCircle,
-                    contentDescription = null,
-                    tint = colors.accent,
-                    modifier = Modifier.size(16.dp),
-                )
-
-                Text(
-                    text = "Совпадение 94%",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colors.text,
+                    Icons.Filled.CameraAlt,
+                    contentDescription = "Сделать другое фото",
+                    tint = colors.text,
                 )
             }
         }
@@ -168,125 +145,261 @@ fun IdentificationResultScreen(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .padding(
-                        horizontal = 16.dp,
-                        vertical = 16.dp,
-                    ),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Row(
-                modifier =
-                    Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(colors.tint)
-                        .padding(
-                            horizontal = 10.dp,
-                            vertical = 6.dp,
+                    .clip(
+                        RoundedCornerShape(
+                            topStart = 24.dp,
+                            topEnd = 24.dp,
                         ),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Info,
-                    contentDescription = null,
-                    tint = colors.accent,
-                    modifier = Modifier.size(15.dp),
-                )
+                    ).background(colors.background)
+                    .padding(horizontal = 16.dp, vertical = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            when (val state = uiState) {
+                IdentificationUiState.Idle,
+                IdentificationUiState.Loading,
+                -> LoadingContent()
 
-                Text(
-                    text = "Демонстрационный результат",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = colors.text,
-                )
-            }
-
-            Column(
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    text = IDENTIFIED_PLANT_NAME,
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.text,
-                )
-
-                Text(
-                    text = "Epipremnum aureum · Семейство Ароидные",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.textSecondary,
-                )
-            }
-
-            Text(
-                text = "Рекомендуемый уход",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = colors.text,
-            )
-
-            PhytoCard {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    CareFact(
-                        title = "Полив",
-                        value = "Раз в 7 дней",
-                        symbol = "💧",
+                is IdentificationUiState.Error ->
+                    ErrorContent(
+                        message = state.message,
+                        onRetry = onRetry,
+                        onRetakePhoto = onRetakePhoto,
                     )
 
-                    CareFact(
-                        title = "Свет",
-                        value = "Яркий рассеянный",
-                        symbol = "☀️",
-                    )
-
-                    CareFact(
-                        title = "Влажность",
-                        value = "50–60%",
-                        symbol = "◌",
-                    )
-
-                    CareFact(
-                        title = "Температура",
-                        value = "18–27 °C",
-                        symbol = "🌡",
-                    )
+                is IdentificationUiState.Success -> {
+                    val candidate = state.result.bestCandidate
+                    if (candidate == null) {
+                        ErrorContent(
+                            message = "Не удалось определить растение.",
+                            onRetry = onRetry,
+                            onRetakePhoto = onRetakePhoto,
+                        )
+                    } else {
+                        IdentificationSuccessContent(
+                            candidate = candidate,
+                            allCandidates = state.result.candidates,
+                            photoPath = photoPath,
+                            onAddToCollection = onAddToCollection,
+                            onRetakePhoto = onRetakePhoto,
+                        )
+                    }
                 }
             }
+        }
+    }
+}
 
-            PhytoCard {
+@Composable
+private fun LoadingContent() {
+    val colors = LocalPhytoColors.current
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(vertical = 36.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        CircularProgressIndicator(color = colors.accent)
+        Text(
+            text = "Определяем растение...",
+            style = MaterialTheme.typography.titleMedium,
+            color = colors.text,
+        )
+        Text(
+            text = "Анализируем фотографию и загружаем рекомендации по уходу.",
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.textSecondary,
+        )
+    }
+}
+
+@Composable
+private fun ErrorContent(
+    message: String,
+    onRetry: () -> Unit,
+    onRetakePhoto: () -> Unit,
+) {
+    val colors = LocalPhytoColors.current
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            text = "Не удалось распознать растение",
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = colors.text,
+        )
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.textSecondary,
+        )
+        PhytoButton(text = "Повторить", onClick = onRetry)
+        PhytoButton(
+            text = "Сделать другое фото",
+            onClick = onRetakePhoto,
+            style = PhytoButtonStyle.OUTLINED,
+        )
+    }
+}
+
+@Composable
+private fun IdentificationSuccessContent(
+    candidate: IdentificationCandidate,
+    allCandidates: List<IdentificationCandidate>,
+    photoPath: String,
+    onAddToCollection: (IdentificationCandidate, String) -> Unit,
+    onRetakePhoto: () -> Unit,
+) {
+    val colors = LocalPhytoColors.current
+    val percentage =
+        candidate.probability?.let {
+            (it * 100).coerceIn(0.0, 100.0)
+        }
+
+    Row(
+        modifier =
+            Modifier
+                .clip(RoundedCornerShape(50))
+                .background(colors.tint)
+                .padding(horizontal = 10.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(
+            Icons.Filled.CheckCircle,
+            contentDescription = null,
+            tint = colors.accent,
+            modifier = Modifier.size(16.dp),
+        )
+        Text(
+            text =
+                percentage?.let {
+                    "Совпадение ${it.toInt()}%"
+                } ?: "Растение распознано",
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = colors.text,
+        )
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text =
+                candidate.commonName
+                    ?.takeIf { it.isNotBlank() }
+                    ?: candidate.scientificName,
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+            color = colors.text,
+        )
+        Text(
+            text = candidate.scientificName,
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.textSecondary,
+        )
+    }
+
+    val otherCandidates = allCandidates.drop(1)
+    if (otherCandidates.isNotEmpty()) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = "Также похоже",
+                style = MaterialTheme.typography.labelLarge,
+                color = colors.textSecondary,
+            )
+            otherCandidates.forEach { item ->
+                val percent = item.probability?.let { (it * 100).toInt() }
                 Text(
                     text =
-                        "Эпипремнум любит яркий рассеянный свет и умеренный полив. " +
-                            "Давайте верхнему слою грунта немного просохнуть между поливами " +
-                            "и периодически протирайте листья от пыли.",
+                        buildString {
+                            append(
+                                item.commonName?.takeIf { it.isNotBlank() }
+                                    ?: item.scientificName,
+                            )
+                            if (percent != null) append(" $percent%")
+                        },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.text,
+                )
+            }
+        }
+    }
+
+    Text(
+        text = "Рекомендуемый уход",
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.SemiBold,
+        color = colors.text,
+    )
+
+    val care = candidate.speciesInfo
+    if (care == null) {
+        PhytoCard {
+            Text(
+                text = "Справочная информация об этом виде пока недоступна. Результат распознавания Pl@ntNet сохранён.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.textSecondary,
+            )
+        }
+    } else {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CareFact(
+                    title = "Полив",
+                    value = care.watering ?: "Нет данных",
+                    symbol = "💧",
+                    modifier = Modifier.weight(1f),
+                )
+                CareFact(
+                    title = "Свет",
+                    value = care.light ?: "Нет данных",
+                    symbol = "☀️",
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CareFact(
+                    title = "Влажность",
+                    value = "Нет данных",
+                    symbol = "◌",
+                    modifier = Modifier.weight(1f),
+                )
+                CareFact(
+                    title = "Температура",
+                    value = care.temperature ?: "Нет данных",
+                    symbol = "🌡",
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+
+        care.description?.takeIf { it.isNotBlank() }?.let { description ->
+            PhytoCard {
+                Text(
+                    text = description,
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.text,
                 )
             }
-
-            Text(
-                text = "Результат показан в демонстрационном режиме: автоматическое распознавание фотографии пока не подключено.",
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.textSecondary,
-            )
-
-            PhytoButton(
-                text = "Добавить в коллекцию",
-                onClick = {
-                    onAddToCollection(IDENTIFIED_PLANT_NAME)
-                },
-            )
-
-            PhytoButton(
-                text = "Сделать другое фото",
-                onClick = onRetakePhoto,
-                style = PhytoButtonStyle.OUTLINED,
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
         }
     }
+
+    PhytoButton(
+        text = "Добавить в коллекцию",
+        onClick = { onAddToCollection(candidate, photoPath) },
+    )
+    PhytoButton(
+        text = "Сделать другое фото",
+        onClick = onRetakePhoto,
+        style = PhytoButtonStyle.OUTLINED,
+    )
+    Spacer(modifier = Modifier.height(8.dp))
 }
 
 @Composable
@@ -294,37 +407,25 @@ private fun CareFact(
     title: String,
     value: String,
     symbol: String,
+    modifier: Modifier = Modifier,
 ) {
     val colors = LocalPhytoColors.current
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Box(
-            modifier =
-                Modifier
-                    .size(34.dp)
-                    .clip(CircleShape)
-                    .background(colors.tint),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = symbol,
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
-
+    PhytoCard(modifier = modifier) {
         Column(
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelSmall,
-                color = colors.textSecondary,
-            )
-
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(text = symbol)
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.textSecondary,
+                )
+            }
             Text(
                 text = value,
                 style = MaterialTheme.typography.bodyMedium,

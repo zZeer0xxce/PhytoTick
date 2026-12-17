@@ -1,3 +1,4 @@
+
 package com.phytotick.mobile.ui.navigation
 
 import androidx.compose.foundation.layout.padding
@@ -14,6 +15,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.NavHost
@@ -21,6 +23,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.phytotick.mobile.R
 import com.phytotick.mobile.domain.model.ThemeMode
 import com.phytotick.mobile.domain.model.UserPreferences
 import com.phytotick.mobile.ui.auth.AuthScreen
@@ -34,7 +37,8 @@ import com.phytotick.mobile.ui.care.history.CareHistoryScreen
 import com.phytotick.mobile.ui.care.history.CareHistoryViewModel
 import com.phytotick.mobile.ui.components.PhytoBottomNavigation
 import com.phytotick.mobile.ui.components.PhytoNavigationItem
-import com.phytotick.mobile.ui.identification.IdentificationResultScreen
+import com.phytotick.mobile.ui.identification.IdentificationViewModel
+import com.phytotick.mobile.ui.identification.LocalizedIdentificationResultScreen
 import com.phytotick.mobile.ui.plants.AddPlantScreen
 import com.phytotick.mobile.ui.plants.PlantsScreen
 import com.phytotick.mobile.ui.plants.PlantsViewModel
@@ -154,7 +158,7 @@ fun PhytoNavGraph(
                     items =
                         listOf(
                             PhytoNavigationItem(
-                                label = "Растения",
+                                label = stringResource(R.string.nav_plants),
                                 selected = isPlantsDestination,
                                 onClick = {
                                     navController.navigate(Screen.Plants) {
@@ -169,7 +173,7 @@ fun PhytoNavGraph(
                                 },
                             ),
                             PhytoNavigationItem(
-                                label = "Уход",
+                                label = stringResource(R.string.nav_care),
                                 selected = isCareDestination,
                                 onClick = {
                                     navController.navigate(Screen.Care) {
@@ -184,7 +188,7 @@ fun PhytoNavGraph(
                                 },
                             ),
                             PhytoNavigationItem(
-                                label = "Профиль",
+                                label = stringResource(R.string.nav_profile),
                                 selected = isProfileDestination,
                                 onClick = {
                                     navController.navigate(Screen.Profile) {
@@ -209,8 +213,6 @@ fun PhytoNavGraph(
             startDestination = startDestination,
             modifier = Modifier.padding(innerPadding),
         ) {
-            // Приветственный экран
-
             composable<Screen.Welcome> {
                 WelcomeScreen(
                     onStart = {
@@ -221,8 +223,6 @@ fun PhytoNavGraph(
                     },
                 )
             }
-
-            // Авторизация
 
             composable<Screen.Auth> {
                 AuthScreen(
@@ -238,8 +238,6 @@ fun PhytoNavGraph(
                     },
                 )
             }
-
-            // Регистрация
 
             composable<Screen.Register> {
                 RegistrationScreen(
@@ -263,8 +261,6 @@ fun PhytoNavGraph(
                     },
                 )
             }
-
-            // Список растений
 
             composable<Screen.Plants> {
                 val plantsViewModel: PlantsViewModel = hiltViewModel()
@@ -290,18 +286,13 @@ fun PhytoNavGraph(
                 )
             }
 
-            // Добавление растения
-
             composable<Screen.AddPlant> { addPlantBackStackEntry ->
-
                 val addPlantRoute =
                     addPlantBackStackEntry.toRoute<Screen.AddPlant>()
 
                 val plantsBackStackEntry =
                     remember(addPlantBackStackEntry) {
-                        navController.getBackStackEntry(
-                            Screen.Plants,
-                        )
+                        navController.getBackStackEntry(Screen.Plants)
                     }
 
                 val plantsViewModel: PlantsViewModel =
@@ -325,8 +316,6 @@ fun PhytoNavGraph(
                 )
             }
 
-            // Камера
-
             composable<Screen.Camera> {
                 CameraScreen(
                     onBack = {
@@ -340,57 +329,80 @@ fun PhytoNavGraph(
                 )
             }
 
-            // Результат идентификации
-
             composable<Screen.IdentificationResult> { resultBackStackEntry ->
-
                 val route =
                     resultBackStackEntry
                         .toRoute<Screen.IdentificationResult>()
 
-                IdentificationResultScreen(
+                val identificationViewModel: IdentificationViewModel =
+                    hiltViewModel(resultBackStackEntry)
+
+                val identificationState by
+                    identificationViewModel.uiState.collectAsState()
+
+                val plantsBackStackEntry =
+                    remember(resultBackStackEntry) {
+                        navController.getBackStackEntry(Screen.Plants)
+                    }
+
+                val plantsViewModel: PlantsViewModel =
+                    hiltViewModel(plantsBackStackEntry)
+
+                LaunchedEffect(route.photoPath) {
+                    identificationViewModel.identifyPlant(route.photoPath)
+                }
+
+                LocalizedIdentificationResultScreen(
                     photoPath = route.photoPath,
+                    uiState = identificationState,
+                    language = preferences.language,
                     onBack = {
                         navController.popBackStack()
+                    },
+                    onRetry = {
+                        identificationViewModel.identifyPlant(route.photoPath)
                     },
                     onRetakePhoto = {
                         navController.navigate(Screen.Camera) {
                             popUpTo(
-                                Screen.IdentificationResult(
-                                    route.photoPath,
-                                ),
+                                Screen.IdentificationResult(route.photoPath),
                             ) {
                                 inclusive = true
                             }
                         }
                     },
-                    onAddToCollection = { plantName ->
-                        navController.navigate(
-                            Screen.AddPlant(
-                                initialName = plantName,
-                            ),
-                        ) {
-                            popUpTo(Screen.Plants) {
-                                inclusive = false
+                    onAddToCollection = { candidate, photoPath ->
+                        val plantName =
+                            candidate.commonName
+                                ?.takeIf { it.isNotBlank() }
+                                ?: candidate.scientificName
+
+                        plantsViewModel.addIdentifiedPlant(
+                            name = plantName,
+                            speciesId = candidate.speciesInfo?.speciesId,
+                            photoPath = photoPath,
+                        ) { plant ->
+                            navController.navigate(
+                                Screen.PlantDetails(plant.id),
+                            ) {
+                                popUpTo(Screen.Plants) {
+                                    inclusive = false
+                                }
+                                launchSingleTop = true
                             }
                         }
                     },
                 )
             }
 
-            // Карточка растения
-
             composable<Screen.PlantDetails> { detailsBackStackEntry ->
-
                 val route =
-                    detailsBackStackEntry
-                        .toRoute<Screen.PlantDetails>()
+                    detailsBackStackEntry.toRoute<Screen.PlantDetails>()
 
                 val viewModel: PlantDetailsViewModel =
                     hiltViewModel(detailsBackStackEntry)
 
-                val uiState by
-                    viewModel.uiState.collectAsState()
+                val uiState by viewModel.uiState.collectAsState()
 
                 LaunchedEffect(route.plantId) {
                     viewModel.load(route.plantId)
@@ -413,19 +425,14 @@ fun PhytoNavGraph(
                 )
             }
 
-            // Редактирование растения
-
             composable<Screen.EditPlant> { editPlantBackStackEntry ->
-
                 val route =
-                    editPlantBackStackEntry
-                        .toRoute<Screen.EditPlant>()
+                    editPlantBackStackEntry.toRoute<Screen.EditPlant>()
 
                 val viewModel: PlantEditorViewModel =
                     hiltViewModel(editPlantBackStackEntry)
 
-                val uiState by
-                    viewModel.uiState.collectAsState()
+                val uiState by viewModel.uiState.collectAsState()
 
                 val detailsBackStackEntry =
                     remember(editPlantBackStackEntry) {
@@ -439,9 +446,7 @@ fun PhytoNavGraph(
 
                 val plantsBackStackEntry =
                     remember(editPlantBackStackEntry) {
-                        navController.getBackStackEntry(
-                            Screen.Plants,
-                        )
+                        navController.getBackStackEntry(Screen.Plants)
                     }
 
                 val plantsViewModel: PlantsViewModel =
@@ -468,7 +473,6 @@ fun PhytoNavGraph(
                     },
                     onDeleted = {
                         plantsViewModel.loadPlants()
-
                         navController.popBackStack(
                             Screen.Plants,
                             inclusive = false,
@@ -477,13 +481,9 @@ fun PhytoNavGraph(
                 )
             }
 
-            // Календарь ухода
-
             composable<Screen.Care> {
                 val careViewModel: CareViewModel = hiltViewModel()
-
-                val careState by
-                    careViewModel.uiState.collectAsState()
+                val careState by careViewModel.uiState.collectAsState()
 
                 LaunchedEffect(careViewModel) {
                     careViewModel.load()
@@ -497,24 +497,18 @@ fun PhytoNavGraph(
                     onNextMonth = {
                         careViewModel.onMonthChanged(1)
                     },
-                    onDateSelected =
-                        careViewModel::onDateSelected,
-                    onMarkCompleted =
-                        careViewModel::markEventCompleted,
+                    onDateSelected = careViewModel::onDateSelected,
+                    onMarkCompleted = careViewModel::markEventCompleted,
                     onRetry = careViewModel::load,
                     onHistoryClick = {
-                        navController.navigate(
-                            Screen.CareHistory,
-                        )
+                        navController.navigate(Screen.CareHistory)
                     },
                 )
             }
 
-            // История ухода
-
             composable<Screen.CareHistory> {
-                val careHistoryViewModel:
-                    CareHistoryViewModel = hiltViewModel()
+                val careHistoryViewModel: CareHistoryViewModel =
+                    hiltViewModel()
 
                 val historyState by
                     careHistoryViewModel.uiState.collectAsState()
@@ -534,14 +528,9 @@ fun PhytoNavGraph(
                 )
             }
 
-            // Профиль
-
             composable<Screen.Profile> {
-                val profileViewModel: ProfileViewModel =
-                    hiltViewModel()
-
-                val profileState by
-                    profileViewModel.uiState.collectAsState()
+                val profileViewModel: ProfileViewModel = hiltViewModel()
+                val profileState by profileViewModel.uiState.collectAsState()
 
                 ProfileScreen(
                     uiState = profileState,

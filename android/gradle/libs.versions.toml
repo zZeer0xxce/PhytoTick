@@ -28,6 +28,8 @@ androidxHilt = "1.4.0"
 
 cameraX = "1.5.2"
 
+mlkitTranslation = "17.0.3"
+
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
@@ -82,6 +84,8 @@ androidx-camera-core = { module = "androidx.camera:camera-core", version.ref = "
 androidx-camera-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "cameraX" }
 androidx-camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "cameraX" }
 androidx-camera-view = { module = "androidx.camera:camera-view", version.ref = "cameraX" }
+
+mlkit-translation = { module = "com.google.mlkit:translate", version.ref = "mlkitTranslation" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

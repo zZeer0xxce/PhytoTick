@@ -11,6 +11,8 @@ interface PlantRepository {
     suspend fun addPlant(
         name: String,
         notes: String? = null,
+        speciesId: String? = null,
+        photoPath: String? = null,
     ): Plant
 
     suspend fun updatePlant(

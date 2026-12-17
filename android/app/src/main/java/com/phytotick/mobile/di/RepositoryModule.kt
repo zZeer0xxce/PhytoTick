@@ -2,10 +2,12 @@ package com.phytotick.mobile.di
 
 import com.phytotick.mobile.data.repository.CareRecordRepositoryImpl
 import com.phytotick.mobile.data.repository.CareScheduleRepositoryImpl
+import com.phytotick.mobile.data.repository.IdentificationRepositoryImpl
 import com.phytotick.mobile.data.repository.PlantRepositoryImpl
 import com.phytotick.mobile.data.repository.UserRepositoryImpl
 import com.phytotick.mobile.domain.repository.CareRecordRepository
 import com.phytotick.mobile.domain.repository.CareScheduleRepository
+import com.phytotick.mobile.domain.repository.IdentificationRepository
 import com.phytotick.mobile.domain.repository.PlantRepository
 import com.phytotick.mobile.domain.repository.UserRepository
 import dagger.Binds
@@ -32,4 +34,8 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindUserRepository(implementation: UserRepositoryImpl): UserRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindIdentificationRepository(implementation: IdentificationRepositoryImpl): IdentificationRepository
 }

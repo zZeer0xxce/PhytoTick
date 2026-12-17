@@ -5,7 +5,9 @@ import com.google.gson.GsonBuilder
 import com.phytotick.mobile.BuildConfig
 import com.phytotick.mobile.data.remote.api.CareRecordApi
 import com.phytotick.mobile.data.remote.api.CareScheduleApi
+import com.phytotick.mobile.data.remote.api.IdentificationApi
 import com.phytotick.mobile.data.remote.api.PlantApi
+import com.phytotick.mobile.data.remote.api.SpeciesApi
 import com.phytotick.mobile.data.remote.api.UserApi
 import com.phytotick.mobile.data.remote.interceptor.ConnectivityInterceptor
 import com.phytotick.mobile.data.remote.interceptor.FirebaseTokenInterceptor
@@ -89,4 +91,12 @@ object NetworkModule {
     @Provides
     @Singleton
     fun provideUserApi(retrofit: Retrofit): UserApi = retrofit.create(UserApi::class.java)
+
+    @Provides
+    @Singleton
+    fun provideIdentificationApi(retrofit: Retrofit): IdentificationApi = retrofit.create(IdentificationApi::class.java)
+
+    @Provides
+    @Singleton
+    fun provideSpeciesApi(retrofit: Retrofit): SpeciesApi = retrofit.create(SpeciesApi::class.java)
 }
