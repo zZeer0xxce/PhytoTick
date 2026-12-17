@@ -9,6 +9,8 @@ import users from './routes/users'
 import plants from './routes/plants'
 import careRecords from './routes/care-records'
 import careSchedules from './routes/care-schedules'
+import identification from './routes/identification'
+import species from './routes/species'
 
 type AppEnv = {
   Bindings: Env
@@ -71,6 +73,12 @@ app.route('/api/v1', careRecords)
 
 // Маршруты расписания ухода
 app.route('/api/v1', careSchedules)
+
+// Распознавание растений через Pl@ntNet
+app.route('/api/v1/identify', identification)
+
+// Справочник растений через Perenual
+app.route('/api/v1/species', species)
 
 // Обработка неизвестных маршрутов
 app.notFound((c) => {

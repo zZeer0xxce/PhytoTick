@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">PhytoTickMobile</string>
+
+    <string name="nav_plants">Plants</string>
+    <string name="nav_care">Care</string>
+    <string name="nav_profile">Profile</string>
+
+    <string name="common_back">Back</string>
+    <string name="common_save">Save</string>
+    <string name="common_cancel">Cancel</string>
+    <string name="common_delete">Delete</string>
+    <string name="common_retry">Try again</string>
+    <string name="common_loading">Loading…</string>
+    <string name="common_no_data">No data</string>
+
+    <string name="plants_title">My plants</string>
+    <string name="plants_add">Add plant</string>
+    <string name="plants_identify">Identify</string>
+
+    <string name="identification_loading">Identifying plant…</string>
+    <string name="identification_loading_description">Analyzing the photo and loading care recommendations.</string>
+    <string name="identification_match">Match %1$d%%</string>
+    <string name="identification_similar">Also similar</string>
+    <string name="identification_recommended_care">Recommended care</string>
+    <string name="identification_add_to_collection">Add to collection</string>
+    <string name="identification_retake">Retake photo</string>
+
+    <string name="care_watering">Watering</string>
+    <string name="care_light">Light</string>
+    <string name="care_humidity">Humidity</string>
+    <string name="care_temperature">Temperature</string>
+
+    <string name="settings_language">Language</string>
+    <string name="settings_language_russian">Russian</string>
+    <string name="settings_language_english">English</string>
+
+    <string name="identification_photo">Plant photo</string>
+    <string name="identification_error">Failed to identify the plant</string>
+    <string name="identification_success">Plant identified</string>
+    <string name="identification_no_species_info">Care information for this species is currently unavailable. The Pl@ntNet identification result has been saved.</string>
+</resources>
