@@ -1,411 +1,405 @@
 # 🌿 PhytoTick
 
-Мобильное приложение для распознавания комнатных растений и организации ухода за ними.
+<p align="center"><strong>Распознавай растения. Узнавай больше. Заботься правильно.</strong></p>
 
-![Android](https://img.shields.io/badge/платформа-Android-3DDC84?logo=android&logoColor=white)
-![Kotlin](https://img.shields.io/badge/язык-Kotlin-7F52FF?logo=kotlin&logoColor=white)
-![Jetpack Compose](https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4?logo=jetpackcompose&logoColor=white)
-![Этап](https://img.shields.io/badge/этап-3%20серверная%20часть-8C9D76)
+<p align="center">
+  <img src="https://img.shields.io/badge/Android-10%2B-3DDC84?logo=android&logoColor=white">
+  <img src="https://img.shields.io/badge/Kotlin-7F52FF?logo=kotlin&logoColor=white">
+  <img src="https://img.shields.io/badge/Jetpack_Compose-4285F4?logo=jetpackcompose&logoColor=white">
+  <img src="https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white">
+  <img src="https://img.shields.io/badge/Cloudflare-F38020?logo=cloudflare&logoColor=white">
+  <img src="https://img.shields.io/badge/Firebase-FFCA28?logo=firebase&logoColor=black">
+</p>
+<p align="center">
+  <img src="https://img.shields.io/github/v/release/zZeer0xxce/PhytoTick?color=8C9D76&label=Release">
+  <img src="https://img.shields.io/github/downloads/zZeer0xxce/PhytoTick/total?color=4A6B41&label=Downloads">
+  <img src="https://img.shields.io/github/actions/workflow/status/zZeer0xxce/PhytoTick/ci.yml?branch=main&label=CI%2FCD">
+  <img src="https://img.shields.io/badge/Status-MVP-8C9D76">
+</p>
+<p align="center">
+  <a href="https://phytotick.myfkalka.ru/">Сайт проекта</a> ·
+  <a href="https://github.com/zZeer0xxce/PhytoTick/releases/latest">Скачать приложение</a> ·
+  <a href="https://www.figma.com/design/1m9hiF0A1Krt1wWyPSJx74/Untitled?node-id=0-1&t=BqnVZAaEKAOIYbhL-1">Figma</a> ·
+  <a href="docs/">Документация</a>
+</p>
 
-[Figma](https://www.figma.com/design/1m9hiF0A1Krt1wWyPSJx74/Untitled?node-id=0-1&t=BqnVZAaEKAOIYbhL-1) · [Прототип](https://www.figma.com/proto/1m9hiF0A1Krt1wWyPSJx74/Untitled?node-id=108-1736&p=f&t=hAWLryB82nDkfg2x-0&scaling=scale-down&content-scaling=fixed&page-id=91%3A3&starting-point-node-id=108%3A1736&show-proto-sidebar=1) · [Сайт проекта](https://phytotick.myfkalka.ru/)
-
-## Содержание
-
-- [О проекте](#о-проекте)
-- [Ресурсы](#ресурсы)
-- [Проблема](#проблема)
-- [Целевая аудитория](#целевая-аудитория)
-- [Планируемые возможности](#планируемые-возможности)
-- [Аналоги](#аналоги)
-- [Дизайн](#дизайн)
-  - [Цветовая палитра](#цветовая-палитра)
-  - [Типографика](#типографика)
-  - [Навигация](#навигация)
-- [Технологии](#технологии)
-- [Внешние источники данных](#внешние-источники-данных)
-- [Аппаратные и системные возможности](#аппаратные-и-системные-возможности)
-- [Серверная часть и API](#серверная-часть-и-api)
-- [Тестирование](#тестирование)
-- [CI/CD и развёртывание](#cicd-и-развёртывание)
-- [Этапы разработки](#этапы-разработки)
-- [Текущий статус](#текущий-статус)
-- [Запуск серверной части](#запуск-серверной-части)
-- [Структура репозитория](#структура-репозитория)
-- [Документация](#документация)
-- [Диаграммы](#диаграммы)
+---
 
 ## О проекте
 
-**PhytoTick** — учебный проект мобильного Android-приложения на Kotlin. Приложение предназначено для пользователей, которым необходимо определять виды комнатных растений, получать информацию об уходе и контролировать регулярность полива.
+**PhytoTick** — мобильное Android-приложение для распознавания комнатных растений по фотографии, получения рекомендаций по уходу и ведения персональной коллекции растений. Проект начинался как учебная разработка и вырос в работающий MVP с мобильным клиентом, серверным API, базой данных и интеграцией внешних сервисов.
 
-Основная идея проекта — объединить распознавание растений по фотографии, справочную информацию и персональный дневник ухода в одном приложении.
+## Скачать приложение
 
-В рамках первых этапов были подготовлены техническое задание, архитектурные решения и дизайн-система. На третьем этапе реализована серверная часть: API, работа с базой данных, аутентификация, тестирование и настройка CI/CD. Разработка мобильного приложения запланирована на следующий этап.
+<p align="center">
+  <a href="https://github.com/zZeer0xxce/PhytoTick/releases/latest"><img src="https://img.shields.io/badge/Скачать_APK-PhytoTick-4A6B41?style=for-the-badge&logo=android&logoColor=white" alt="Скачать PhytoTick"></a>
+</p>
+<p align="center"><strong>PhytoTick v1.0.0 — первый публичный релиз</strong></p>
+<p align="center">Отсканируйте QR-код камерой смартфона, чтобы перейти на страницу релиза.</p>
+<p align="center">
+  <a href="https://github.com/zZeer0xxce/PhytoTick/releases/tag/v1.0.0"><img src="docs/assets/phytotick-qr.png" width="280" alt="QR-код для скачивания PhytoTick"></a>
+</p>
+<p align="center"><a href="https://github.com/zZeer0xxce/PhytoTick/releases/tag/v1.0.0">Страница релиза v1.0.0</a></p>
 
-## Ресурсы
+### Системные требования
 
-| Ресурс | Описание |
+| Параметр | Требование |
 |---|---|
-| [**Figma**](https://www.figma.com/design/1m9hiF0A1Krt1wWyPSJx74/Untitled?node-id=0-1&t=BqnVZAaEKAOIYbhL-1) | Макеты проекта |
-| [**Прототип**](https://www.figma.com/proto/1m9hiF0A1Krt1wWyPSJx74/Untitled?node-id=108-1736&p=f&t=hAWLryB82nDkfg2x-0&scaling=scale-down&content-scaling=fixed&page-id=91%3A3&starting-point-node-id=108%3A1736&show-proto-sidebar=1) | Кликабельный прототип во Figma |
-| [**PhytoTick_Site**](https://phytotick.myfkalka.ru/) | Сайт проекта |
+| ОС | Android 10 или новее (API 29+) |
+| Интернет | Авторизация и работа с API |
+| Камера | Фотографирование растений |
 
-## Проблема
+### Установка
 
-При выращивании комнатных растений пользователи могут сталкиваться со следующими трудностями:
+1. Перейдите на страницу релиза.
+2. Скачайте APK из раздела Assets.
+3. Откройте файл на Android-устройстве.
+4. При необходимости разрешите установку из данного источника.
+5. Установите и запустите PhytoTick.
 
-- отсутствие информации о названии и особенностях растения;
-- недостаток знаний о требованиях к освещению и поливу;
-- пропуск полива и других мероприятий по уходу;
-- сложность ведения расписания при наличии нескольких растений.
+APK подписан ключом разработчика. Самостоятельно развёртывать сервер для использования приложения не требуется.
 
-PhytoTick призван помочь решить эти проблемы за счёт централизованного хранения информации о растениях, рекомендаций по уходу и напоминаний.
+## Содержание
 
-## Целевая аудитория
+- [Возможности](#возможности)
+- [Скриншоты](#скриншоты)
+- [Дизайн](#дизайн)
+- [Технологии](#технологии)
+- [Архитектура](#архитектура)
+- [Серверная часть и API](#серверная-часть-и-api)
+- [Внешние сервисы](#внешние-сервисы)
+- [Безопасность](#безопасность)
+- [Запуск проекта](#запуск-проекта)
+- [Тестирование](#тестирование)
+- [CI/CD](#cicd)
+- [Структура репозитория](#структура-репозитория)
+- [Документация](#документация)
+- [История разработки](#история-разработки)
+- [Планы развития](#планы-развития)
 
-Основные группы пользователей:
+## Возможности
 
-- начинающие цветоводы, которым необходимы понятные рекомендации по уходу;
-- люди с плотным графиком, которым удобно получать напоминания;
-- владельцы нескольких комнатных растений, которым необходимы история ухода и единый список растений.
+### 📷 Распознавание растений
 
-## Планируемые возможности
+- Фотографирование растений и выбор изображения из галереи.
+- Распознавание видов через Pl@ntNet API.
+- Отображение научных и распространённых названий.
+- Получение дополнительной информации и добавление растения в коллекцию.
 
-- Добавление, редактирование и удаление растений.
-- Хранение фотографий и информации о каждом растении.
-- Распознавание растений по фотографии с помощью внешнего API.
-- Получение справочной информации об условиях ухода.
-- Ведение истории полива и других мероприятий.
-- Расчёт предполагаемой даты следующего полива.
-- Локальные уведомления о необходимости ухода.
+### 🪴 Персональная коллекция
 
-Перечисленные возможности относятся к общему плану продукта. Серверная поддержка основных операций с растениями и записями ухода реализуется отдельно от мобильного интерфейса.
+- Добавление растений и сохранение фотографий.
+- Просмотр информации о растениях.
+- Взаимодействие с собственным API.
+- Серверная поддержка записей и расписаний ухода.
 
-## Аналоги
+### 💧 Рекомендации по уходу
 
-В рамках анализа предметной области рассматриваются следующие приложения:
+Справочная информация через Perenual API: полив, освещение и условия содержания. Рекомендации и результаты распознавания могут содержать неточности.
 
-- **PictureThis** — распознавание растений и справочная информация.
-- **Planta** — планирование ухода и напоминания.
-- **Flora** — приложение для любителей растений с информационными материалами и дополнительными функциями.
+### 🔐 Авторизация
 
-Сравнение аналогов используется для определения преимуществ и функциональных особенностей PhytoTick.
+- Firebase Authentication.
+- Проверка Firebase ID token на сервере.
+- Защищённое взаимодействие с API.
+
+### 🌍 Локализация
+
+- Частичная поддержка русского и английского языков.
+- Перевод описаний через Google ML Kit после загрузки языковой модели.
+- Сохранение оригинальных и научных названий растений.
+
+## Скриншоты
+
+Скриншоты актуальной версии будут добавлены при обновлении документации.
+
+<!--
+<p align="center">
+  <img src="docs/screenshots/home.png" width="220" alt="Главная">
+  <img src="docs/screenshots/collection.png" width="220" alt="Коллекция">
+  <img src="docs/screenshots/recognition.png" width="220" alt="Распознавание">
+</p>
+<p align="center">
+  <img src="docs/screenshots/result.png" width="220" alt="Результат">
+  <img src="docs/screenshots/plant.png" width="220" alt="Карточка растения">
+  <img src="docs/screenshots/settings.png" width="220" alt="Настройки">
+</p>
+-->
 
 ## Дизайн
 
-Дизайн-система и макеты выполнены в Figma для Android (базовый кадр 360 × 800 dp) в светлой и тёмной темах. Для экранов с данными подготовлены состояния загрузки, пустого списка, ошибки сервера, отсутствия интернета и запроса разрешения. Для главного экрана предусмотрены макеты для планшета и альбомной ориентации.
+Jetpack Compose и Material Design 3, природные зелёные оттенки и светлая и тёмная темы.
 
-Подробное описание — в [`docs/05-design-system.docx`](docs/05-design-system.docx).
-
-### Цветовая палитра
-
-Основа палитры — глубокий зелёный и шалфейный акцент `#8C9D76`. Пары «текст и фон» проверены на соответствие требованиям контрастности WCAG 2.1 уровня AA.
-
-**Светлая тема**
-
-<img src="docs/design/01_palette_light 1.png" alt="Палитра светлой темы" width="100%">
-
-**Тёмная тема**
-
-<img src="docs/design/02_palette_dark 1.png" alt="Палитра тёмной темы" width="100%">
-
-| Роль | Светлая | Тёмная | Где используется |
-|---|---|---|---|
-| Фон | `#FFFBF3` | `#1C2318` | Фон всех экранов |
-| Поверхность | `#FFFFFF` | `#243020` | Карточки, поля ввода |
-| Поверхность 2 | `#FFF8E9` | `#2E3B29` | Плитки с иллюстрациями растений, нижняя навигация (в светлой теме) |
-| Контур | `#E5DFD3` | `#3A4A35` | Рамки карточек, разделители |
-| Текст | `#303B2C` | `#FFFFFF` | Заголовки и основной текст |
-| Текст вторичный | `#5F6657` | `#A8B49C` | Подписи, подсказки |
-| Основной | `#8C9D76` (текст `#243020`) | `#3D5C33` (текст `#FFFFFF`) | Кнопки, выбранные чипы |
-| Акцент и ссылки | `#4A6B41` | `#C3D6AA` | Ссылки, рамка поля в фокусе |
-| Подсветка | `#EAEFDF` | `#2B3D27` | Баннеры, карточка «Уход на сегодня» |
-| Вода | `#2F6B64` | `#7FC4BA` | Полив, влажность |
-| Предупреждение | `#7A5B14` | `#E0C27A` | Свет, опрыскивание |
-| Ошибка | `#A5503F` | `#E39A8A` | Ошибки, удаление |
-
-### Типографика
-
-| Назначение | Шрифт | Начертание |
+| Назначение | Светлая тема | Тёмная тема |
 |---|---|---|
-| Заголовки и кнопки | **Nunito** | Bold 700, ExtraBold 800 |
-| Основной текст и подписи | **Inter** | Regular 400, SemiBold 600 |
+| Фон | `#FFFBF3` | `#1C2318` |
+| Поверхность | `#FFFFFF` | `#243020` |
+| Основной цвет | `#8C9D76` | `#3D5C33` |
+| Акцент | `#4A6B41` | `#C3D6AA` |
 
-Размеры от 12 до 28 sp, сетка отступов строится на базе 4 dp.
+<details>
+<summary>Палитры дизайн-системы</summary>
+<img src="docs/design/01_palette_light%201.png" alt="Светлая тема" width="100%">
+<img src="docs/design/02_palette_dark%201.png" alt="Тёмная тема" width="100%">
+</details>
 
-### Навигация
+В исходной дизайн-системе предусмотрены Nunito для заголовков и Inter для основного текста.
 
-Схема переходов между экранами приложения (по кликабельному прототипу):
-
-<img src="diagrams/navigation_map.png" alt="Карта навигации PhytoTick" width="100%">
+- [Макеты Figma](https://www.figma.com/design/1m9hiF0A1Krt1wWyPSJx74/Untitled?node-id=0-1&t=BqnVZAaEKAOIYbhL-1)
+- [Интерактивный прототип](https://www.figma.com/proto/1m9hiF0A1Krt1wWyPSJx74/Untitled?node-id=108-1736&p=f&t=hAWLryB82nDkfg2x-0&scaling=scale-down&content-scaling=fixed&page-id=91%3A3&starting-point-node-id=108%3A1736&show-proto-sidebar=1)
+- [Дизайн-система](docs/05-design-system.docx)
+- [Карта навигации](diagrams/navigation_map.png)
 
 ## Технологии
 
-Технологии разделены на мобильную и серверную части. Мобильный стек описывает запланированную реализацию Android-приложения, серверный — уже созданный backend.
-
-### Мобильное приложение
-
-| Область | Технология |
+| Область | Android |
 |---|---|
-| Платформа | Android |
-| Язык | Kotlin |
-| Пользовательский интерфейс | Jetpack Compose |
+| Язык и UI | Kotlin, Jetpack Compose, Material 3 |
 | Архитектура | Clean Architecture, MVVM |
-| Сетевое взаимодействие | Retrofit, OkHttp |
-| Работа с камерой | CameraX |
-| Локальное хранение | Room |
-| Фоновые задачи | WorkManager |
+| DI | Dagger Hilt |
+| Навигация | Navigation Compose |
+| Асинхронность | Coroutines, Flow |
+| Сеть | Retrofit, OkHttp |
+| JSON | Gson, Kotlin Serialization |
+| Хранение | Room, DataStore |
+| Камера | CameraX |
+| Авторизация | Firebase Authentication |
+| Перевод | Google ML Kit |
+| Сборка | Gradle Kotlin DSL, KSP, Ktlint |
+| SDK | min 29, target 37, compile 37 |
 
-### Серверная часть
-
-| Область | Технология |
+| Область | Backend |
 |---|---|
-| Язык | TypeScript |
-| Среда выполнения и платформа | Cloudflare Workers |
-| HTTP API | Cloudflare Workers Fetch API |
+| Язык и фреймворк | TypeScript, Hono |
+| Платформа | Cloudflare Workers |
 | База данных | Cloudflare D1 (SQLite) |
-| Аутентификация | Firebase Authentication (проверка ID token) |
-| Управление конфигурацией и развёртыванием | Wrangler |
-| Unit- и интеграционные тесты | Vitest |
-| API-тестирование | Postman |
+| Авторизация | Firebase ID Token |
+| Развёртывание | Wrangler |
+| Тестирование | Vitest, Postman |
 | CI/CD | GitHub Actions |
 
-## Внешние источники данных
+## Архитектура
 
-Для получения информации из внешних источников планируется использовать:
+- **Presentation** — Compose, ViewModel и состояния интерфейса.
+- **Domain** — бизнес-логика и модели.
+- **Data** — репозитории, сеть и локальное хранение.
 
-- **Pl@ntNet API** — для определения возможных видов растений по фотографии.
-- **Perenual API** — для получения справочной информации о растениях и условиях ухода.
+```mermaid
+flowchart TD
+    U["Пользователь"] --> A["Android / Compose"]
+    A --> V["ViewModel"]
+    V --> R["Repositories"]
+    R --> L["Room / DataStore"]
+    R --> API["Retrofit / OkHttp"]
+    A --> ML["Google ML Kit"]
+    A --> F["Firebase Authentication"]
+    F -. ID Token .-> API
+    API --> W["Cloudflare Worker / Hono"]
+    W --> D["Cloudflare D1"]
+    W --> P["Pl@ntNet API"]
+    W --> PE["Perenual API"]
+```
 
-Интеграция этих сервисов относится к последующим задачам разработки. Доступность необходимых данных, ограничения запросов и условия использования должны быть проверены до подключения.
-
-## Аппаратные и системные возможности
-
-В мобильном приложении планируется использовать:
-
-- камеру устройства для получения фотографий растений;
-- системный механизм выбора изображений из галереи;
-- локальные уведомления Android для напоминаний об уходе.
+<details>
+<summary>Диаграмма компонентов</summary>
+<img src="diagrams/diagram-components.drawio.png" alt="Диаграмма компонентов" width="100%">
+</details>
 
 ## Серверная часть и API
 
-Серверная часть PhytoTick реализована как Cloudflare Worker на TypeScript. Данные хранятся в Cloudflare D1, схема базы данных развивается с помощью миграций.
+Production API: `https://server.butrinovila.workers.dev/`
 
-Основные возможности backend:
+[Проверить состояние API](https://server.butrinovila.workers.dev/health)
 
-- проверка Firebase ID token и защита авторизованных маршрутов;
-- получение и обновление данных профиля пользователя;
-- создание, получение, изменение и мягкое удаление растений;
-- работа с записями ухода за растениями;
-- создание, получение и отключение расписаний ухода;
-- проверка работоспособности сервиса через health endpoint;
-- ограничение частоты запросов с помощью Cloudflare Rate Limiting.
+| Маршрут | Назначение |
+|---|---|
+| `/health` | Проверка состояния сервера |
+| `/api/v1/auth` | Авторизация |
+| `/api/v1/users` | Пользователи |
+| `/api/v1/plants` | Растения |
+| `/api/v1/care-records` | Записи ухода |
+| `/api/v1/plants/:plantId/schedule` | Расписание ухода |
 
-Базовый health endpoint:
+Защищённые маршруты используют заголовок:
 
 ```http
-GET /health
+Authorization: Bearer <firebase_id_token>
 ```
 
-Примеры групп API-маршрутов:
+## Внешние сервисы
 
-| Группа | Назначение |
+| Сервис | Назначение |
 |---|---|
-| `/api/v1/auth` | Проверка авторизации |
-| `/api/v1/users` | Данные пользователя |
-| `/api/v1/plants` | Управление растениями |
-| `/api/v1/care-records` | Записи об уходе |
-| `/api/v1/plants/:plantId/schedule` | Расписание ухода за растением |
+| [Pl@ntNet](https://plantnet.org/) | Распознавание растений |
+| [Perenual](https://perenual.com/) | Справочная информация и уход |
+| [Firebase](https://firebase.google.com/docs/auth) | Аутентификация |
+| [Google ML Kit](https://developers.google.com/ml-kit/language/translation) | Перевод |
+| [Cloudflare Workers](https://developers.cloudflare.com/workers/) | Серверная логика |
+| [Cloudflare D1](https://developers.cloudflare.com/d1/) | Хранение данных |
 
-Работа с защищёнными маршрутами выполняется с использованием Firebase ID token в заголовке `Authorization: Bearer <token>`.
+## Безопасность
 
-## Тестирование
+- HTTPS и проверка Firebase ID token на сервере.
+- Валидация запросов и защита авторизованных маршрутов.
+- Ключи внешних API хранятся в Cloudflare Secrets, а не в APK.
+- GitHub Actions Secrets используются для развёртывания.
+- Release APK подписан ключом разработчика.
+- Файлы `.dev.vars`, ключи подписи и пароли не должны попадать в Git.
 
-Для проверки серверной части используются Vitest и Postman.
-
-### Автоматизированные тесты Vitest
-
-Тестовый набор включает проверки:
-
-- базовых ответов API и health endpoint;
-- валидации входных данных;
-- работы с датами и интервалами;
-- негативных сценариев и обработки ошибок;
-- проверки авторизации и защищённых маршрутов.
-
-По результатам последнего локального запуска:
-
-| Показатель | Результат |
-|---|---:|
-| Тестовые файлы | 4 |
-| Успешные тесты | 53 |
-| Неуспешные тесты | 0 |
-
-Запуск полного набора:
+## Запуск проекта
 
 ```bash
-cd server
-npm test -- --run
+git clone https://github.com/zZeer0xxce/PhytoTick.git
+cd PhytoTick
 ```
 
-### API-тесты Postman
+### Android
 
-Для ручного и автоматизированного тестирования API подготовлена коллекция Postman. В неё входят проверки аутентификации, пользователей, растений, записей ухода, расписаний и негативных сценариев.
+1. Откройте `android/` в Android Studio.
+2. Установите Android SDK 37 и совместимый с AGP JDK.
+3. Настройте Firebase Authentication и добавьте `android/app/google-services.json`.
+4. Выполните синхронизацию Gradle и запустите приложение на устройстве с API 29+.
 
-Последний зафиксированный результат запуска коллекции:
+При использовании собственного Firebase-проекта согласуйте его настройки с backend. Адрес сервера задаётся через `BuildConfig.BASE_URL` в `android/app/build.gradle.kts`.
 
-| Показатель | Результат |
-|---|---:|
-| Всего проверок | 46 |
-| Успешно | 46 |
-| Неуспешно | 0 |
+Сборка Debug APK (PowerShell):
 
-Коллекция находится в `server/postman/`.
+```powershell
+cd android
+.\gradlew.bat assembleDebug
+```
 
-Подробный тест-план, тест-кейсы и результаты проверки приведены в [`docs/11-server-testing.docx`](docs/11-server-testing.docx).
+Linux/macOS: `./gradlew assembleDebug`.
 
-## CI/CD и развёртывание
+Результат: `android/app/build/outputs/apk/debug/app-debug.apk`.
 
-Для автоматизации проверки и развёртывания серверной части используется **GitHub Actions**. Конфигурация workflow находится в файле [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+### Backend
 
-Workflow запускается автоматически при:
-
-- `push` в ветку `main`;
-- создании или обновлении Pull Request в `main`;
-- ручном запуске через `workflow_dispatch`.
-
-Pipeline состоит из двух последовательных заданий:
-
-1. **Server Tests** — установка Node.js 22, установка зависимостей через `npm ci` и запуск полного набора тестов Vitest (`npm test -- --run`).
-2. **Deploy Cloudflare Worker** — развёртывание Cloudflare Worker с помощью Wrangler после успешного прохождения тестов. Deploy выполняется только при `push` в `main`; для Pull Request развёртывание не запускается.
-
-Для доступа к Cloudflare в настройках репозитория GitHub (**Settings → Secrets and variables → Actions**) хранятся защищённые секреты:
-
-- `CLOUDFLARE_API_TOKEN` — API-токен Cloudflare;
-- `CLOUDFLARE_ACCOUNT_ID` — идентификатор аккаунта Cloudflare.
-
-Секретные значения не хранятся в репозитории.
-
-**Результат проверки:** workflow `PhytoTick CI/CD` успешно выполнен в GitHub Actions. Оба задания — `Server Tests` и `Deploy Cloudflare Worker` — завершились со статусом `Success`. Общее время выполнения зафиксированного запуска — 44 секунды.
-
-## Этапы разработки
-
-| Этап | Практики | Содержание | Контрольная точка |
-|---|---|---|---|
-| 1. Идея и ТЗ | 1–3 | Согласование идеи, техническое задание, выбор стека и паттерна | КТ 1, практика 3, `v0.1-spec` |
-| 2. Архитектура и дизайн | 4–7 | Слои и SOLID, дизайн-система, макеты всех экранов, прототип | КТ 2, практика 7, `v0.2-design` |
-| 3. Серверная часть | 8–11 | API и модель данных, реализация backend, развёртывание, тестирование, документация и настройка CI/CD | КТ 3, практика 11, `v0.3-backend` |
-| 4. Разработка приложения | 12–24 | Domain → data → экраны, работа с аппаратными функциями, обработка ошибок, адаптивность, код-ревью | КТ 4, практика 24, `v0.9-mvp` |
-| 5. Тестирование приложения | 25–27 | Тест-план и тест-кейсы, unit-тесты всей логики, UI-тест каждого экрана | КТ 5, практика 27, `v1.0-rc` |
-| 6. Релиз и защита | 28–30 | Подписанный APK, отчёт, презентация, защита продолжительностью до 7 минут | Защита, практика 30, `v1.0` |
-
-## Текущий статус
-
-**Этап 3 — серверная часть.**
-
-В рамках этапа реализованы и проверены следующие задачи:
-
-- [x] Реализация серверной части на TypeScript и Cloudflare Workers.
-- [x] Настройка базы данных Cloudflare D1 и миграций.
-- [x] Реализация проверки Firebase ID token.
-- [x] Реализация API для пользователей, растений, записей ухода и расписаний.
-- [x] Настройка ограничения частоты запросов.
-- [x] Подготовка unit-, интеграционных и негативных тестов.
-- [x] Успешный локальный запуск 53 тестов Vitest.
-- [x] Успешный запуск 46 проверок Postman.
-- [x] Подготовка тест-плана и документации по практике 11.
-- [x] Настройка GitHub Actions для автоматического запуска тестов при push и Pull Request.
-- [x] Настройка автоматического развёртывания Cloudflare Worker после успешных тестов при push в `main`.
-- [x] Успешная проверка GitHub Actions: `Server Tests` и `Deploy Cloudflare Worker` завершились со статусом `Success`.
-
-Следующий этап — разработка Android-приложения и подключение мобильного клиента к серверному API.
-
-## Запуск серверной части
-
-Для локального запуска backend потребуется установленный Node.js и npm.
+Требуются Node.js, npm, Wrangler, Cloudflare и Firebase.
 
 ```bash
 cd server
 npm ci
 ```
 
-Запуск локального сервера разработки:
+Настройте D1, Firebase и секреты внешних сервисов. Для локальной разработки используйте `server/.dev.vars` (не добавляйте его в Git).
 
 ```bash
+npx wrangler d1 migrations apply <DATABASE_NAME> --local
 npm run dev
 ```
 
-Запуск тестов:
+Имя базы определяется конфигурацией Wrangler.
+
+### Release APK
+
+Android Studio → Build → Generate Signed App Bundle or APK → APK → release.
+
+Для обновлений используйте тот же ключ подписи. В v1.0.0 минификация R8 отключена. APK публикуется в GitHub Releases, а не в истории Git.
+
+## Тестирование
+
+Ранее зафиксированные результаты серверного тестирования:
+
+| Инструмент | Успешно | Ошибки |
+|---|---:|---:|
+| Vitest | 53 | 0 |
+| Postman | 46 | 0 |
+
+Это результаты этапа тестирования backend, а не новый прогон для v1.0.0.
 
 ```bash
+cd server
 npm test -- --run
 ```
 
-Генерация TypeScript-типов Cloudflare:
+[Документация тестирования](docs/11-server-testing.docx)
 
-```bash
-npm run cf-typegen
+Android (PowerShell из каталога `android/`):
+
+```powershell
+.\gradlew.bat testDebugUnitTest
+.\gradlew.bat connectedDebugAndroidTest
+.\gradlew.bat ktlintCheck
 ```
 
-Параметры окружения и секреты настраиваются локально и в соответствующих панелях сервисов. Файлы с секретными значениями не следует добавлять в Git.
+Перед публикацией Release APK выполнена ручная проверка приложения.
+
+## CI/CD
+
+[GitHub Actions workflow](.github/workflows/ci.yml) предусматривает автоматическое тестирование backend и развёртывание Cloudflare Worker после успешных проверок при push в `main`.
+
+```mermaid
+flowchart LR
+    A[Push / PR] --> B[Установка зависимостей]
+    B --> C[Vitest]
+    C --> D{Тесты пройдены?}
+    D -->|Нет| E[Ошибка CI]
+    D -->|Да| F{Push в main?}
+    F -->|Да| G[Deploy Cloudflare Worker]
+    F -->|Нет| H[Проверка завершена]
+```
+
+Автоматическая сборка подписанного Android APK по тегу запланирована на будущие версии.
 
 ## Структура репозитория
 
-Основные каталоги и файлы проекта:
-
 ```text
 PhytoTick/
-├── .github/
-│   └── workflows/
-│       └── ci.yml
-├── diagrams/
-│   ├── diagram-components.drawio
-│   ├── diagram-components.drawio.png
-│   └── navigation_map.png
-├── docs/
-│   ├── design/
-│   ├── 01-idea.docx
-│   ├── 02-tz.docx
-│   ├── 03-stack.docx
-│   ├── 04-architecture.docx
-│   ├── 05-design-system.docx
-│   └── 11-server-testing.docx
+├── .github/workflows/
+├── android/
 ├── server/
-│   ├── migrations/
-│   ├── postman/
-│   │   └── PhytoTick API.postman_collection_test.json
-│   ├── src/
-│   │   ├── routes/
-│   │   └── utils/
-│   ├── test/
-│   │   ├── dates.spec.ts
-│   │   ├── index.spec.ts
-│   │   ├── routes-negative.spec.ts
-│   │   └── validation.spec.ts
-│   ├── package.json
-│   ├── package-lock.json
-│   ├── tsconfig.json
-│   ├── vitest.config.mts
-│   ├── worker-configuration.d.ts
-│   └── wrangler.jsonc
+├── docs/
+│   ├── assets/
+│   │   └── phytotick-qr.png
+│   └── design/
+├── diagrams/
+├── CHANGELOG.md
 └── README.md
 ```
 
 ## Документация
 
-Документы проекта хранятся в каталоге [`docs/`](docs/).
+| Документ | Описание |
+|---|---|
+| [01-idea.docx](docs/01-idea.docx) | Идея проекта |
+| [02-tz.docx](docs/02-tz.docx) | Техническое задание |
+| [03-stack.docx](docs/03-stack.docx) | Технологический стек |
+| [04-architecture.docx](docs/04-architecture.docx) | Архитектура |
+| [05-design-system.docx](docs/05-design-system.docx) | Дизайн-система |
+| [11-server-testing.docx](docs/11-server-testing.docx) | Тестирование backend |
 
-- [`01-idea.docx`](docs/01-idea.docx) — описание идеи и сравнение с аналогами.
-- [`02-tz.docx`](docs/02-tz.docx) — техническое задание проекта.
-- [`03-stack.docx`](docs/03-stack.docx) — описание выбранного стека технологий.
-- [`04-architecture.docx`](docs/04-architecture.docx) — описание архитектуры проекта.
-- [`05-design-system.docx`](docs/05-design-system.docx) — дизайн-система: палитра, шрифты, сетка, проверка контраста и компоненты.
-- [`11-server-testing.docx`](docs/11-server-testing.docx) — тест-план, тест-кейсы, результаты тестирования серверной части и описание CI/CD.
+- [Диаграмма компонентов — Draw.io](diagrams/diagram-components.drawio)
+- [Диаграмма компонентов — PNG](diagrams/diagram-components.drawio.png)
+- [Карта навигации](diagrams/navigation_map.png)
 
-## Диаграммы
+## История разработки
 
-Схемы и визуальные материалы проекта хранятся в каталоге [`diagrams/`](diagrams/):
+| Этап | Статус |
+|---|---|
+| Идея и техническое задание | Завершён |
+| Архитектура и дизайн | Завершён |
+| Backend и API | Реализован |
+| Android MVP | Реализован |
+| Тестирование | Продолжается |
+| [v1.0.0 — первый публичный релиз](https://github.com/zZeer0xxce/PhytoTick/releases/tag/v1.0.0) | Опубликован |
 
-- [`diagram-components.drawio`](diagrams/diagram-components.drawio) — исходник схемы компонентов.
-- [`diagram-components.drawio.png`](diagrams/diagram-components.drawio.png) — экспортированное изображение схемы компонентов.
-- [`navigation_map.png`](diagrams/navigation_map.png) — карта навигации по приложению.
+История изменений: [CHANGELOG.md](CHANGELOG.md).
+
+## Планы развития
+
+- [x] Android MVP, распознавание и коллекция растений.
+- [x] Интеграция ML Kit и собственная иконка.
+- [x] Подписанный APK и GitHub Release.
+- [x] QR-код на страницу релиза.
+- [ ] Полная локализация и улучшение перевода.
+- [ ] Расширение возможностей ухода и напоминаний.
+- [ ] Улучшение offline-режима и производительности.
+- [ ] Настройка R8.
+- [ ] Расширение тестового покрытия.
+- [ ] Автоматическая сборка и публикация APK по тегам.
+
+---
+
+<p align="center"><strong>🌿 PhytoTick — Grow smarter. Care better.</strong></p>
+<p align="center"><a href="https://phytotick.myfkalka.ru/">Сайт проекта</a> · <a href="https://github.com/zZeer0xxce/PhytoTick/releases/latest">Скачать приложение</a></p>
