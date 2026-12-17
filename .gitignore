@@ -1,3 +1,12 @@
 
 /android/app/google-services.json
 /android/plant-add-log.txt
+
+# Android release artifacts
+*.apk
+*.aab
+/android/app/release/
+
+# Android signing keys
+*.jks
+*.keystore
