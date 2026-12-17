@@ -37,7 +37,7 @@
 <p align="center"><strong>PhytoTick v1.0.0 — первый публичный релиз</strong></p>
 <p align="center">Отсканируйте QR-код камерой смартфона, чтобы перейти на страницу релиза.</p>
 <p align="center">
-  <a href="https://github.com/zZeer0xxce/PhytoTick/releases/tag/v1.0.0"><img src="docs/assets/phytotick-qr.png" width="280" alt="QR-код для скачивания PhytoTick"></a>
+  <a href="https://github.com/zZeer0xxce/PhytoTick/releases/tag/v1.0.0"><img src="docs/assets/PhytoTick-QR.png" width="280" alt="QR-код для скачивания PhytoTick"></a>
 </p>
 <p align="center"><a href="https://github.com/zZeer0xxce/PhytoTick/releases/tag/v1.0.0">Страница релиза v1.0.0</a></p>
 
